@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Single App Cast</string>
+
+    <!-- الشاشة الرئيسية -->
+    <string name="home_title">بث تطبيق واحد</string>
+    <string name="home_subtitle">اختر تلفازًا على شبكتك. نافذة أندرويد نفسها هي التي تحدد التطبيق الذي سيُبث.</string>
+    <string name="home_devices">أجهزة قريبة</string>
+    <string name="home_searching">جارٍ البحث في الشبكة…</string>
+    <string name="home_none">لا يوجد مستقبل بعد. افتح تطبيق Single App Cast على التلفاز وتأكد من أن الجهازين على نفس شبكة الواي فاي.</string>
+    <string name="home_refresh">تحديث</string>
+    <string name="home_manual">إدخال عنوان</string>
+    <string name="home_chromecast_note">جهاز Cast وليس مستقبل Single App Cast</string>
+    <string name="home_chromecast_action">ثبّت تطبيق الاستقبال عليه</string>
+
+    <!-- العنوان اليدوي -->
+    <string name="manual_title">عنوان المستقبل</string>
+    <string name="manual_host">العنوان، مثال 192.168.1.20</string>
+    <string name="manual_port">المنفذ</string>
+    <string name="manual_room">رمز الغرفة (اختياري)</string>
+    <string name="manual_connect">متابعة</string>
+    <string name="manual_cancel">إلغاء</string>
+    <string name="manual_invalid">هذا العنوان لا يبدو صحيحًا</string>
+
+    <!-- الاقتران -->
+    <string name="pair_title">الاقتران مع هذا التلفاز</string>
+    <string name="pair_pin_hint">اكتب الأرقام الستة الظاهرة على التلفاز</string>
+    <string name="pair_pin_label">الرمز السري</string>
+    <string name="pair_connect">اقتران</string>
+    <string name="pair_scan">امسح رمز QR بدلًا من ذلك</string>
+    <string name="pair_room">الغرفة %1$s</string>
+    <string name="pair_wrong">رمز خاطئ، بقي %1$d محاولات</string>
+    <string name="pair_locked">محاولات كثيرة. انتظر دقيقة ثم اقرأ الرمز الجديد على التلفاز.</string>
+    <string name="pair_expired">انتهت صلاحية الرمز، والتلفاز يعرض رمزًا جديدًا</string>
+    <string name="pair_room_gone">هذه الغرفة لم تعد موجودة. افتح التطبيق على التلفاز من جديد.</string>
+    <string name="pair_back">رجوع</string>
+    <string name="pair_pairing">جارٍ الاقتران…</string>
+
+    <!-- شرح الصلاحية -->
+    <string name="prep_title">ما ستشاركه</string>
+    <string name="prep_body">بعد ذلك يعرض أندرويد نافذة التقاط الشاشة الخاصة به. في أندرويد 14 وما بعده تعرض خيار تطبيق واحد: تلك النافذة هي المكان الوحيد لاختيار التطبيق، والاختيار لك أنت هناك.</string>
+    <string name="prep_older">في أندرويد 13 وأقدم لا يستطيع النظام مشاركة سوى الشاشة كاملة.</string>
+    <string name="prep_audio">لا يُلتقط صوت التطبيق إلا إذا سمح التطبيق بذلك. تطبيقات DRM لا تسمح أبدًا.</string>
+    <string name="prep_start">افتح نافذة الاختيار</string>
+    <string name="prep_cancel">ليس الآن</string>
+
+    <!-- البث -->
+    <string name="cast_title">البث</string>
+    <string name="cast_to">إلى %1$s</string>
+    <string name="cast_start">بدء</string>
+    <string name="cast_pause">إيقاف مؤقت</string>
+    <string name="cast_resume">استئناف</string>
+    <string name="cast_stop">إيقاف</string>
+    <string name="cast_quality">الجودة</string>
+    <string name="cast_q720">720p</string>
+    <string name="cast_q1080">1080p</string>
+    <string name="cast_audio_on">صوت التطبيق</string>
+    <string name="cast_audio_off">بدون صوت</string>
+    <string name="cast_audio_blocked">هذا التطبيق يمنع التقاط الصوت، لذا يستقبل التلفاز الصورة فقط</string>
+    <string name="cast_audio_silent">لا يوجد صوت يُشغَّل في التطبيق المشارَك</string>
+    <string name="cast_mode_webrtc">WebRTC</string>
+    <string name="cast_mode_fallback">بديل H.264</string>
+    <string name="cast_fallback_note">هذا التلفاز لا يفك ترميز فيديو WebRTC، لذا يستقبل بثًا بصيغة H.264</string>
+
+    <!-- الحالة -->
+    <string name="status_idle">جاهز</string>
+    <string name="status_connecting">جارٍ الاتصال</string>
+    <string name="status_streaming">مباشر</string>
+    <string name="status_paused">متوقف مؤقتًا</string>
+    <string name="status_reconnecting">إعادة الاتصال</string>
+    <string name="status_error">خطأ</string>
+
+    <!-- الإحصاءات -->
+    <string name="stats_quality">الجودة</string>
+    <string name="stats_bitrate">معدل البت</string>
+    <string name="stats_loss">فقدان الحزم</string>
+    <string name="stats_rtt">زمن الذهاب والعودة</string>
+    <string name="stats_resolution">الدقة</string>
+    <string name="stats_fps">الإطارات</string>
+
+    <!-- الإشعار -->
+    <string name="notif_channel">البث</string>
+    <string name="notif_title">البث إلى %1$s</string>
+    <string name="notif_text">اضغط للعودة إلى Single App Cast</string>
+    <string name="notif_stop">إيقاف</string>
+
+    <!-- ماسح QR -->
+    <string name="scanner_title">امسح رمز التلفاز</string>
+    <string name="scanner_hint">وجّه الكاميرا نحو رمز QR على التلفاز</string>
+    <string name="scanner_denied">يلزم إذن الكاميرا للمسح. يمكنك أيضًا كتابة الرمز السري.</string>
+    <string name="scanner_grant">السماح بالكاميرا</string>
+    <string name="scanner_bad">هذا الرمز ليس رمز اقتران Single App Cast</string>
+
+    <!-- الأخطاء -->
+    <string name="error_generic">حدث خطأ ما</string>
+    <string name="error_network">تعذّر الوصول إلى المستقبل</string>
+    <string name="error_server">رفض خادم الإشارات الاتصال</string>
+    <string name="error_token">انتهت جلستك، اقترن من جديد</string>
+    <string name="error_busy">هاتف آخر يبث إلى هذا التلفاز بالفعل</string>
+    <string name="error_peer">انقطع اتصال التلفاز</string>
+    <string name="cast_ended">انتهى البث</string>
+    <string name="action_ok">حسنًا</string>
+    <string name="action_cancel">إلغاء</string>
+</resources>

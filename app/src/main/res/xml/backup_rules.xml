@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Back up only the "last server address" style preferences; nothing here is
+     a credential worth keeping (session tokens are short lived and re-issued). -->
+<full-backup-content>
+    <include domain="sharedpref" path="sac_prefs.xml" />
+</full-backup-content>

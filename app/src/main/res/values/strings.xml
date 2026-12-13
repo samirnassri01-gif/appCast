@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Single App Cast</string>
+
+    <!-- Home -->
+    <string name="home_title">Cast one app</string>
+    <string name="home_subtitle">Pick a TV on your network. Android\'s own dialog decides which app is shared.</string>
+    <string name="home_devices">Nearby TVs</string>
+    <string name="home_searching">Scanning your network…</string>
+    <string name="home_none">No receiver yet. Open Single App Cast on the TV and check that both devices are on the same Wi-Fi.</string>
+    <string name="home_refresh">Refresh</string>
+    <string name="home_manual">Enter address</string>
+    <string name="home_chromecast_note">Cast device, not a Single App Cast receiver</string>
+    <string name="home_chromecast_action">Install the receiver app on it</string>
+
+    <!-- Manual address -->
+    <string name="manual_title">Receiver address</string>
+    <string name="manual_host">Address, e.g. 192.168.1.20</string>
+    <string name="manual_port">Port</string>
+    <string name="manual_room">Room code (optional)</string>
+    <string name="manual_connect">Continue</string>
+    <string name="manual_cancel">Cancel</string>
+    <string name="manual_invalid">That address does not look right</string>
+
+    <!-- Pairing -->
+    <string name="pair_title">Pair with this TV</string>
+    <string name="pair_pin_hint">Type the six digits shown on the TV</string>
+    <string name="pair_pin_label">PIN</string>
+    <string name="pair_connect">Pair</string>
+    <string name="pair_scan">Scan the QR instead</string>
+    <string name="pair_room">Room %1$s</string>
+    <string name="pair_wrong">Wrong PIN, %1$d tries left</string>
+    <string name="pair_locked">Too many tries. Wait a minute, then read the new PIN on the TV.</string>
+    <string name="pair_expired">The PIN expired, the TV shows a new one</string>
+    <string name="pair_room_gone">That room is gone. Open the app on the TV again.</string>
+    <string name="pair_back">Back</string>
+    <string name="pair_pairing">Pairing…</string>
+
+    <!-- Permission explanation -->
+    <string name="prep_title">What you will share</string>
+    <string name="prep_body">Next, Android shows its own screen capture dialog. On Android 14 and newer it offers a single app: that dialog is the only place an app can be chosen, and the choice is yours to make there.</string>
+    <string name="prep_older">On Android 13 and older the system can only share the whole screen.</string>
+    <string name="prep_audio">App audio is captured only if the app allows it. DRM apps never do.</string>
+    <string name="prep_start">Open the picker</string>
+    <string name="prep_cancel">Not now</string>
+
+    <!-- Casting -->
+    <string name="cast_title">Streaming</string>
+    <string name="cast_to">to %1$s</string>
+    <string name="cast_start">Start</string>
+    <string name="cast_pause">Pause</string>
+    <string name="cast_resume">Resume</string>
+    <string name="cast_stop">Stop</string>
+    <string name="cast_quality">Quality</string>
+    <string name="cast_q720">720p</string>
+    <string name="cast_q1080">1080p</string>
+    <string name="cast_audio_on">App audio</string>
+    <string name="cast_audio_off">No audio</string>
+    <string name="cast_audio_blocked">This app blocks audio capture, so the TV gets video only</string>
+    <string name="cast_audio_silent">Nothing is playing audio in the shared app</string>
+    <string name="cast_mode_webrtc">WebRTC</string>
+    <string name="cast_mode_fallback">H.264 fallback</string>
+    <string name="cast_fallback_note">This TV cannot decode WebRTC video, so it is getting an H.264 stream instead</string>
+
+    <!-- Status -->
+    <string name="status_idle">Ready</string>
+    <string name="status_connecting">Connecting</string>
+    <string name="status_streaming">Live</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_reconnecting">Reconnecting</string>
+    <string name="status_error">Error</string>
+
+    <!-- Stats -->
+    <string name="stats_quality">Quality</string>
+    <string name="stats_bitrate">Bitrate</string>
+    <string name="stats_loss">Packet loss</string>
+    <string name="stats_rtt">Round trip</string>
+    <string name="stats_resolution">Resolution</string>
+    <string name="stats_fps">Frames</string>
+
+    <!-- Notification -->
+    <string name="notif_channel">Casting</string>
+    <string name="notif_title">Casting to %1$s</string>
+    <string name="notif_text">Tap to return to Single App Cast</string>
+    <string name="notif_stop">Stop</string>
+
+    <!-- QR scanner -->
+    <string name="scanner_title">Scan the TV code</string>
+    <string name="scanner_hint">Point the camera at the QR code on the TV</string>
+    <string name="scanner_denied">Camera permission is needed to scan. You can still type the PIN.</string>
+    <string name="scanner_grant">Allow camera</string>
+    <string name="scanner_bad">That code is not a Single App Cast pairing code</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Something went wrong</string>
+    <string name="error_network">Cannot reach the receiver</string>
+    <string name="error_server">The signalling server refused the connection</string>
+    <string name="error_token">Your session expired, pair again</string>
+    <string name="error_busy">Another phone is already casting to this TV</string>
+    <string name="error_peer">The TV disconnected</string>
+    <string name="cast_ended">Casting ended</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+</resources>

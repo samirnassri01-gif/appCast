@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Single App Cast</string>
+
+    <!-- Accueil -->
+    <string name="home_title">Caster une seule app</string>
+    <string name="home_subtitle">Choisissez un téléviseur sur le réseau. C\'est la fenêtre d\'Android qui décide quelle app est partagée.</string>
+    <string name="home_devices">Téléviseurs proches</string>
+    <string name="home_searching">Recherche sur le réseau…</string>
+    <string name="home_none">Aucun récepteur pour l\'instant. Ouvrez Single App Cast sur le téléviseur et vérifiez que les deux appareils sont sur le même Wi-Fi.</string>
+    <string name="home_refresh">Actualiser</string>
+    <string name="home_manual">Saisir une adresse</string>
+    <string name="home_chromecast_note">Appareil Cast, pas un récepteur Single App Cast</string>
+    <string name="home_chromecast_action">Installer l\'app récepteur dessus</string>
+
+    <!-- Adresse manuelle -->
+    <string name="manual_title">Adresse du récepteur</string>
+    <string name="manual_host">Adresse, par ex. 192.168.1.20</string>
+    <string name="manual_port">Port</string>
+    <string name="manual_room">Code de salle (facultatif)</string>
+    <string name="manual_connect">Continuer</string>
+    <string name="manual_cancel">Annuler</string>
+    <string name="manual_invalid">Cette adresse ne semble pas correcte</string>
+
+    <!-- Appairage -->
+    <string name="pair_title">Appairer avec ce téléviseur</string>
+    <string name="pair_pin_hint">Saisissez les six chiffres affichés sur le téléviseur</string>
+    <string name="pair_pin_label">Code PIN</string>
+    <string name="pair_connect">Appairer</string>
+    <string name="pair_scan">Scanner le QR à la place</string>
+    <string name="pair_room">Salle %1$s</string>
+    <string name="pair_wrong">Code incorrect, %1$d essais restants</string>
+    <string name="pair_locked">Trop d\'essais. Attendez une minute, puis lisez le nouveau code sur le téléviseur.</string>
+    <string name="pair_expired">Le code a expiré, le téléviseur en affiche un nouveau</string>
+    <string name="pair_room_gone">Cette salle n\'existe plus. Rouvrez l\'app sur le téléviseur.</string>
+    <string name="pair_back">Retour</string>
+    <string name="pair_pairing">Appairage…</string>
+
+    <!-- Explication de la permission -->
+    <string name="prep_title">Ce que vous allez partager</string>
+    <string name="prep_body">Ensuite, Android affiche sa propre fenêtre de capture d\'écran. À partir d\'Android 14, elle propose une seule app : c\'est là, et seulement là, qu\'une app peut être choisie, et c\'est vous qui choisissez.</string>
+    <string name="prep_older">Sur Android 13 et antérieur, le système ne peut partager que l\'écran entier.</string>
+    <string name="prep_audio">L\'audio de l\'app n\'est capturé que si l\'app l\'autorise. Les apps DRM ne le permettent jamais.</string>
+    <string name="prep_start">Ouvrir le sélecteur</string>
+    <string name="prep_cancel">Pas maintenant</string>
+
+    <!-- Diffusion -->
+    <string name="cast_title">Diffusion</string>
+    <string name="cast_to">vers %1$s</string>
+    <string name="cast_start">Démarrer</string>
+    <string name="cast_pause">Pause</string>
+    <string name="cast_resume">Reprendre</string>
+    <string name="cast_stop">Arrêter</string>
+    <string name="cast_quality">Qualité</string>
+    <string name="cast_q720">720p</string>
+    <string name="cast_q1080">1080p</string>
+    <string name="cast_audio_on">Audio de l\'app</string>
+    <string name="cast_audio_off">Sans audio</string>
+    <string name="cast_audio_blocked">Cette app bloque la capture audio, le téléviseur ne reçoit que la vidéo</string>
+    <string name="cast_audio_silent">Aucun son ne joue dans l\'app partagée</string>
+    <string name="cast_mode_webrtc">WebRTC</string>
+    <string name="cast_mode_fallback">Secours H.264</string>
+    <string name="cast_fallback_note">Ce téléviseur ne décode pas la vidéo WebRTC, il reçoit donc un flux H.264</string>
+
+    <!-- État -->
+    <string name="status_idle">Prêt</string>
+    <string name="status_connecting">Connexion</string>
+    <string name="status_streaming">En direct</string>
+    <string name="status_paused">En pause</string>
+    <string name="status_reconnecting">Reconnexion</string>
+    <string name="status_error">Erreur</string>
+
+    <!-- Statistiques -->
+    <string name="stats_quality">Qualité</string>
+    <string name="stats_bitrate">Débit</string>
+    <string name="stats_loss">Paquets perdus</string>
+    <string name="stats_rtt">Aller-retour</string>
+    <string name="stats_resolution">Résolution</string>
+    <string name="stats_fps">Images</string>
+
+    <!-- Notification -->
+    <string name="notif_channel">Diffusion</string>
+    <string name="notif_title">Diffusion vers %1$s</string>
+    <string name="notif_text">Touchez pour revenir à Single App Cast</string>
+    <string name="notif_stop">Arrêter</string>
+
+    <!-- Scanner QR -->
+    <string name="scanner_title">Scanner le code du téléviseur</string>
+    <string name="scanner_hint">Pointez la caméra vers le QR code affiché sur le téléviseur</string>
+    <string name="scanner_denied">L\'accès à la caméra est nécessaire pour scanner. Vous pouvez aussi saisir le code PIN.</string>
+    <string name="scanner_grant">Autoriser la caméra</string>
+    <string name="scanner_bad">Ce code n\'est pas un code d\'appairage Single App Cast</string>
+
+    <!-- Erreurs -->
+    <string name="error_generic">Une erreur est survenue</string>
+    <string name="error_network">Impossible de joindre le récepteur</string>
+    <string name="error_server">Le serveur de signalisation a refusé la connexion</string>
+    <string name="error_token">Votre session a expiré, appairez à nouveau</string>
+    <string name="error_busy">Un autre téléphone diffuse déjà vers ce téléviseur</string>
+    <string name="error_peer">Le téléviseur s\'est déconnecté</string>
+    <string name="cast_ended">Diffusion terminée</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Annuler</string>
+</resources>

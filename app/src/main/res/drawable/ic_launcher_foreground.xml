@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A phone casting a frame to a screen: two rounded rectangles and a wave. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#E50914"
+        android:pathData="M40,30h28a4,4 0,0 1,4 4v40a4,4 0,0 1,-4 4H40a4,4 0,0 1,-4 -4V34a4,4 0,0 1,4 -4zM40,36v34h28V36z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,58m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:pathData="M46,66a8,8 0,0 1,8 -8" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:pathData="M46,72a14,14 0,0 1,14 -14" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M72,44h12a3,3 0,0 1,3 3v22a3,3 0,0 1,-3 3H72z" />
+</vector>
