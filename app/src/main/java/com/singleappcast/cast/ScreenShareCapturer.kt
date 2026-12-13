@@ -5,11 +5,13 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.projection.MediaProjection
 import android.util.DisplayMetrics
+import android.view.Surface
 import android.view.WindowManager
 import org.webrtc.CapturerObserver
 import org.webrtc.SurfaceTextureHelper
 import org.webrtc.VideoCapturer
 import org.webrtc.VideoFrame
+import org.webrtc.VideoSink
 
 /**
  * A VideoCapturer that mirrors a MediaProjection into WebRTC frames.
@@ -21,16 +23,18 @@ import org.webrtc.VideoFrame
  * consent token is meant to be used once. So the projection is created by the
  * foreground service and handed in here.
  *
- * The capture size is chosen by us, which is what makes the 720p / 1080p
- * selector real: the VirtualDisplay is recreated at the requested size.
+ * Frames come from SurfaceTextureHelper: it owns the SurfaceTexture the
+ * VirtualDisplay renders into, and delivers each new frame to this class as a
+ * VideoSink. That is the same path ScreenCapturerAndroid uses; only the
+ * projection and the capture size come from outside.
  */
-class ScreenShareCapturer(private val projection: MediaProjection) :
-    VideoCapturer, SurfaceTextureHelper.OnTextureFrameAvailableListener {
+class ScreenShareCapturer(private val projection: MediaProjection) : VideoCapturer, VideoSink {
 
     private var surfaceHelper: SurfaceTextureHelper? = null
     private var observer: CapturerObserver? = null
     private var appContext: Context? = null
     private var virtualDisplay: VirtualDisplay? = null
+    private var surface: Surface? = null
 
     @Volatile
     private var running = false
@@ -62,19 +66,26 @@ class ScreenShareCapturer(private val projection: MediaProjection) :
         helper.setTextureSize(width, height)
         helper.startListening(this)
 
-        val densityDpi = density(context)
+        val displaySurface = Surface(helper.surfaceTexture)
+        surface = displaySurface
+
         virtualDisplay = projection.createVirtualDisplay(
             "sac-screen",
             width,
             height,
-            densityDpi,
+            density(context),
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            helper.surface,
+            displaySurface,
             null,
             null
         )
+
         running = virtualDisplay != null
         capturerObserver.onCapturerStarted(running)
+        if (!running) {
+            releaseSurface()
+            helper.stopListening()
+        }
     }
 
     override fun stopCapture() {
@@ -83,6 +94,7 @@ class ScreenShareCapturer(private val projection: MediaProjection) :
         virtualDisplay?.release()
         virtualDisplay = null
         surfaceHelper?.stopListening()
+        releaseSurface()
         observer?.onCapturerStopped()
     }
 
@@ -95,11 +107,20 @@ class ScreenShareCapturer(private val projection: MediaProjection) :
         }
         if (width == captureWidth && height == captureHeight && framerate == captureFps) return
         // Recreate the virtual display at the new size; the encoder keeps running.
+        stopCaptureKeepObserver()
+        captureWidth = width
+        captureHeight = height
+        captureFps = framerate
+        startCapture(width, height, framerate)
+    }
+
+    /** Releases the display and its surface without telling the observer capture stopped. */
+    private fun stopCaptureKeepObserver() {
         running = false
         virtualDisplay?.release()
         virtualDisplay = null
         surfaceHelper?.stopListening()
-        startCapture(width, height, framerate)
+        releaseSurface()
     }
 
     override fun dispose() {
@@ -111,17 +132,19 @@ class ScreenShareCapturer(private val projection: MediaProjection) :
 
     override fun isScreencast(): Boolean = true
 
-    override fun onTextureFrameAvailable(oesTextureId: Int, transformMatrix: FloatArray?, timestampNs: Long) {
+    /** Called by SurfaceTextureHelper for every frame the VirtualDisplay renders. */
+    override fun onFrame(frame: VideoFrame) {
         if (!running) return
-        val helper = surfaceHelper ?: return
-        val capturerObserver = observer ?: return
-        val buffer = helper.createTextureBuffer(captureWidth, captureHeight, transformMatrix) ?: return
-        val frame = VideoFrame(buffer, 0, timestampNs / 1_000_000L)
+        observer?.onFrameCaptured(frame)
+    }
+
+    private fun releaseSurface() {
         try {
-            capturerObserver.onFrameCaptured(frame)
-        } finally {
-            frame.release()
+            surface?.release()
+        } catch (ignored: Exception) {
+            // Already released.
         }
+        surface = null
     }
 
     private fun density(context: Context): Int {
