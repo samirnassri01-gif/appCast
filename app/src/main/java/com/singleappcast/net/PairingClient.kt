@@ -97,6 +97,7 @@ sealed class PairOutcome {
         val code: String,
         val attemptsLeft: Int?,
         val retryAfterMs: Long?,
-        val httpCode: Int
+        val httpCode: Int,
+        val message: String? = null
     ) : PairOutcome()
 }
