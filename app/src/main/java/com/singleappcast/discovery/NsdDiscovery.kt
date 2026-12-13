@@ -83,7 +83,7 @@ class NsdDiscovery(
         val next: Pending
         synchronized(lock) {
             if (resolving) return
-            next = queue.removeFirstOrNull() ?: return
+            next = queue.pollFirst() ?: return
             resolving = true
         }
         val resolveListener = object : NsdManager.ResolveListener {
