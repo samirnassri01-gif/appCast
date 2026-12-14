@@ -149,7 +149,7 @@ class CastViewModel(application: Application) : AndroidViewModel(application) {
                         kind = TargetKind.SINGLE_APP_CAST,
                         origin = HOST_ORIGIN
                     )
-                    roomId = response.roomId ?: targetRoom
+                    this@CastViewModel.roomId = response.roomId ?: targetRoom
                     controller.openSession(
                         CastController.Session(
                             host = address ?: LOOPBACK,
