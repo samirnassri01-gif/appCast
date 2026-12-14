@@ -303,20 +303,28 @@ class CastController(context: Context) {
                         else -> remoteMode
                     }
                     val currentProjection = projection
+                    // Read the mode before any label update: setting it to FALLBACK
+                    // first made the switch guard below impossible to pass, so the
+                    // H.264 encoder never started. remoteMode still tracks the TV.
+                    val previousMode = _state.value.mode
                     if (newMode != remoteMode) {
                         remoteMode = newMode
-                        _state.update { it.copy(mode = newMode) }
                     }
                     // The TV may have declared "fallback" already in its hello,
                     // so a mode change is not the trigger; the stream mode is.
                     if (newMode == StreamMode.FALLBACK &&
-                        _state.value.mode != StreamMode.FALLBACK &&
-                        engine != null &&
+                        previousMode != StreamMode.FALLBACK &&
                         currentProjection != null
                     ) {
                         note("receiver asked for the fallback path")
-                        stopStreaming(notifyRemote = false)
+                        // Label it first so a repeated STATUS cannot start it twice.
+                        _state.update { it.copy(mode = StreamMode.FALLBACK) }
+                        // No engine means there is nothing to tear down; the
+                        // fallback still has to start.
+                        if (engine != null) stopStreaming(notifyRemote = false)
                         startFallback(currentProjection, _state.value.qualityHeight)
+                    } else if (previousMode != newMode) {
+                        _state.update { it.copy(mode = newMode) }
                     }
                 }
 
