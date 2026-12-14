@@ -14,6 +14,7 @@ import java.io.ByteArrayOutputStream
 class TsMuxer(private val sink: (ByteArray) -> Unit) {
 
     private var byteCount = 0L
+    private var ccPat = 0
     private var ccPmt = 0
     private var ccVideo = 0
     private var codecConfig: ByteArray? = null
@@ -45,7 +46,9 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
     private fun writePsi() {
         val pat = buildPat()
         val pmt = buildPmt()
-        writeSection(PID_PMT, pat, null)
+        // The PAT belongs on PID 0. On anything else a player never finds the
+        // program, and the picture never starts.
+        writeSection(PID_PAT, pat, null)
         writeSection(PID_PMT, pmt, null)
     }
 
@@ -186,6 +189,7 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
     }
 
     private fun nextCounter(pid: Int): Int = when (pid) {
+        PID_PAT -> (ccPat++).let { it and 0x0F }
         PID_PMT -> (ccPmt++).let { it and 0x0F }
         else -> (ccVideo++).let { it and 0x0F }
     }
@@ -193,6 +197,7 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
     val bytesWritten: Long get() = byteCount
 
     companion object {
+        const val PID_PAT = 0x0000
         const val PID_PMT = 0x1000
         const val PID_VIDEO = 0x0100
 
