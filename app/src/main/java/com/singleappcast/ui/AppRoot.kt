@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +62,17 @@ fun AppRoot(viewModel: CastViewModel) {
         }
     }
 
+    // App audio needs RECORD_AUDIO before capture starts, so it is asked for in the
+    // same breath as the screen-capture prompt. Refusing it costs the audio, not the
+    // cast: the projection prompt goes ahead either way.
+    val pendingCapture = remember { mutableStateOf<Intent?>(null) }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        pendingCapture.value?.let { captureLauncher.launch(it) }
+        pendingCapture.value = null
+    }
+
     val requestCapture: () -> Unit = {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // Android 14+: the system dialog itself offers "a single app".
@@ -72,7 +84,16 @@ fun AppRoot(viewModel: CastViewModel) {
             // a target app before 14, and no API at all for an app to choose it.
             projectionManager.createScreenCaptureIntent()
         }
-        captureLauncher.launch(intent)
+        val audioGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (audioGranted) {
+            captureLauncher.launch(intent)
+        } else {
+            pendingCapture.value = intent
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     val notice by viewModel.notice.collectAsStateWithLifecycle()
@@ -86,8 +107,22 @@ fun AppRoot(viewModel: CastViewModel) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {
                     when (viewModel.screen) {
+                        Screen.Host -> HostScreen(
+                            host = viewModel.hostState.collectAsStateWithLifecycle().value,
+                            busy = viewModel.busy.collectAsStateWithLifecycle().value,
+                            selectedRoom = viewModel.hostRoom,
+                            pairingUri = viewModel::hostPairingUri,
+                            onToggleServer = viewModel::toggleHostServer,
+                            onRetry = viewModel::retryHostServer,
+                            onSelectRoom = viewModel::selectHostRoom,
+                            onPair = viewModel::pairWithHost,
+                            onOpenServers = viewModel::openServers
+                        )
+
                         Screen.Home -> HomeScreen(
                             viewModel = viewModel,
+                            host = viewModel.hostState.collectAsStateWithLifecycle().value,
+                            onOpenHost = viewModel::openHost,
                             onOpenManual = viewModel::openManual,
                             onSelect = viewModel::selectDevice,
                             onRefresh = viewModel::refreshDevices

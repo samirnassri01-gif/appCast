@@ -63,7 +63,14 @@ class SignallingClient(
     }
 
     private fun open() {
-        val base = url.toHttpUrlOrNull()
+        // OkHttp speaks WebSocket over an http/https URL; the server advertises
+        // ws:// or wss://, so the scheme is mapped instead of handed on raw.
+        val normalized = when {
+            url.startsWith("ws://", ignoreCase = true) -> "http://" + url.substring(5)
+            url.startsWith("wss://", ignoreCase = true) -> "https://" + url.substring(6)
+            else -> url
+        }
+        val base = normalized.toHttpUrlOrNull()
         if (base == null) {
             listener.onSignallingFailure("bad_ws_url")
             return

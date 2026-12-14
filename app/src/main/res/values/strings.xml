@@ -101,4 +101,22 @@
     <string name="cast_ended">Casting ended</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">Cancel</string>
+
+    <!-- This phone as the signalling server -->
+    <string name="host_title">Your phone is the server</string>
+    <string name="host_subtitle">Type this address on the TV once. No computer, no NAS.</string>
+    <string name="host_running">Server on</string>
+    <string name="host_stopped">Server off</string>
+    <string name="host_start">Start the server</string>
+    <string name="host_stop">Stop the server</string>
+    <string name="host_no_address">No Wi-Fi address yet</string>
+    <string name="host_waiting">TVs on this server</string>
+    <string name="host_none">Open the Single App Cast app on the TV and type the address above there. Its room and PIN appear here.</string>
+    <string name="host_pin">PIN %1$s</string>
+    <string name="host_pair">Cast to this TV</string>
+    <string name="host_qr_hint">Same room and PIN as the TV</string>
+    <string name="host_other">Other servers</string>
+    <string name="host_port_busy">Port 8080 is taken. Stop whatever uses it, then try again.</string>
+    <string name="host_retry">Try again</string>
+    <string name="host_this_phone">This phone (server)</string>
 </resources>

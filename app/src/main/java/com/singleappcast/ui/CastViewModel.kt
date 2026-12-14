@@ -14,6 +14,7 @@ import com.singleappcast.cast.CastController
 import com.singleappcast.discovery.DiscoveryManager
 import com.singleappcast.discovery.ReceiverTarget
 import com.singleappcast.discovery.TargetKind
+import com.singleappcast.host.HostState
 import com.singleappcast.net.PairOutcome
 import com.singleappcast.net.PairingClient
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 sealed interface Screen {
+    data object Host : Screen
     data object Home : Screen
     data object Manual : Screen
     data object Pairing : Screen
@@ -43,7 +45,16 @@ class CastViewModel(application: Application) : AndroidViewModel(application) {
     val cast = controller.state
     val logs = controller.log
 
-    var screen by mutableStateOf<Screen>(Screen.Home)
+    /** The signalling server this phone is running, for the Host screen. */
+    val hostState: StateFlow<HostState> = graph.host.state
+
+    var screen by mutableStateOf<Screen>(
+        if (graph.host.isRunning) Screen.Host else Screen.Home
+    )
+        private set
+
+    /** The TV room on this phone whose PIN and QR are open on the Host screen. */
+    var hostRoom by mutableStateOf<String?>(null)
         private set
 
     var selected by mutableStateOf<ReceiverTarget?>(null)
@@ -77,6 +88,88 @@ class CastViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         discovery.start()
+    }
+
+    /* -------------------------------------------------------- phone-as-server */
+
+    fun toggleHostServer() {
+        val enabled = !graph.host.isRunning
+        graph.setHostEnabled(enabled)
+        if (!enabled && screen == Screen.Host) hostRoom = null
+    }
+
+    fun retryHostServer() {
+        graph.setHostEnabled(true)
+    }
+
+    fun selectHostRoom(roomId: String?) {
+        hostRoom = roomId
+    }
+
+    fun openHost() {
+        screen = Screen.Host
+    }
+
+    /** Leave the phone-as-server screen for the list of other servers. */
+    fun openServers() {
+        screen = Screen.Home
+    }
+
+    fun hostPairingUri(roomId: String, pin: String): String = graph.host.pairingUri(roomId, pin)
+
+    /**
+     * Pair with the TV that is waiting on this phone's own server. The request
+     * goes over loopback through `/api/pair` exactly as a second phone would do
+     * it, so the PIN, the lockout and the token rotation all behave the same.
+     */
+    fun pairWithHost(roomId: String) {
+        if (_busy.value) return
+        val targetRoom = roomId
+        val pin = graph.host.pinFor(targetRoom)
+        if (pin.isNullOrBlank()) {
+            _notice.value = getApplication<Application>().getString(R.string.pair_room_gone)
+            return
+        }
+        val port = graph.host.port
+        _busy.value = true
+        _pinError.value = null
+        viewModelScope.launch {
+            when (val outcome = api.pair(LOOPBACK, port, targetRoom, pin, deviceName)) {
+                is PairOutcome.Success -> {
+                    val response = outcome.response
+                    val address = graph.host.address()
+                    val wsUrl = response.wsUrl ?: "ws://$LOOPBACK:$port/ws"
+                    val tvName = response.deviceName ?: "TV"
+                    prefs.rememberTarget(address ?: LOOPBACK, port, tvName)
+                    selected = ReceiverTarget(
+                        host = address ?: LOOPBACK,
+                        port = port,
+                        name = tvName,
+                        roomId = response.roomId ?: targetRoom,
+                        kind = TargetKind.SINGLE_APP_CAST,
+                        origin = HOST_ORIGIN
+                    )
+                    roomId = response.roomId ?: targetRoom
+                    controller.openSession(
+                        CastController.Session(
+                            host = address ?: LOOPBACK,
+                            port = port,
+                            roomId = response.roomId ?: targetRoom,
+                            deviceName = tvName,
+                            token = response.token.orEmpty(),
+                            wsUrl = wsUrl,
+                            iceServers = response.iceServers.orEmpty(),
+                            tls = false
+                        ),
+                        deviceName
+                    )
+                    screen = Screen.Prep
+                }
+
+                is PairOutcome.Failure -> _notice.value = messageFor(outcome)
+            }
+            _busy.value = false
+        }
     }
 
     /* ------------------------------------------------------------------ nav */
@@ -122,8 +215,9 @@ class CastViewModel(application: Application) : AndroidViewModel(application) {
     fun back() {
         screen = when (screen) {
             Screen.Manual, Screen.Scanner, Screen.Pairing -> Screen.Home
-            Screen.Prep -> Screen.Pairing
-            else -> Screen.Home
+            Screen.Prep -> if (selected?.origin == HOST_ORIGIN) Screen.Host else Screen.Pairing
+            Screen.Cast -> Screen.Prep
+            else -> Screen.Host
         }
     }
 
@@ -194,16 +288,15 @@ class CastViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun messageFor(failure: PairOutcome.Failure): String {
-        val context = getApplication<Application>()
+        val res = getApplication<Application>().resources
         return when (failure.code) {
-            "pin_mismatch" -> context.getString(R.string.pair_wrong, failure.attemptsLeft ?: 0)
-            "pin_locked" -> context.getString(R.string.pair_locked)
-            "pin_expired" -> context.getString(R.string.pair_expired)
-            "room_not_found" -> context.getString(R.string.pair_room_gone)
-            "network" -> context.getString(R.string.error_network)
-            "sender_busy" -> context.getString(R.string.error_busy)
-            else -> failure.message?.takeIf { it.isNotBlank() }
-                ?: context.getString(R.string.error_server)
+            "pin_mismatch" -> res.getString(R.string.pair_wrong, failure.attemptsLeft ?: 0)
+            "pin_locked" -> res.getString(R.string.pair_locked)
+            "pin_expired" -> res.getString(R.string.pair_expired)
+            "room_not_found" -> res.getString(R.string.pair_room_gone)
+            "network" -> res.getString(R.string.error_network)
+            "sender_busy" -> res.getString(R.string.error_busy)
+            else -> res.getString(R.string.error_server)
         }
     }
 
@@ -268,10 +361,11 @@ class CastViewModel(application: Application) : AndroidViewModel(application) {
 
     fun endSession() {
         controller.endCasting()
-        screen = Screen.Home
         selected = null
         roomId = null
         _pin.value = ""
+        hostRoom = null
+        screen = Screen.Host
     }
 
     fun setQuality(height: Int) {
@@ -287,5 +381,13 @@ class CastViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         discovery.stop()
         super.onCleared()
+    }
+
+    companion object {
+        /** The phone talks to its own server over loopback. */
+        const val LOOPBACK = "127.0.0.1"
+
+        /** Where a target came from when this phone is the server. */
+        const val HOST_ORIGIN = "host"
     }
 }

@@ -14,6 +14,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- App audio goes through AudioPlaybackCapture, which the system only allows
+         to an app that holds RECORD_AUDIO. The microphone is never opened: this is
+         the shared app's own playback, and it is refused where the app forbids it. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Only used to scan the QR code the TV shows, which fills in the PIN. -->
     <uses-permission android:name="android.permission.CAMERA" />

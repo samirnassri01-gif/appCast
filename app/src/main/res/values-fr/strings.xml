@@ -101,4 +101,22 @@
     <string name="cast_ended">Diffusion terminée</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">Annuler</string>
+
+    <!-- Ce telephone comme serveur -->
+    <string name="host_title">Votre téléphone est le serveur</string>
+    <string name="host_subtitle">Saisissez cette adresse une fois sur le téléviseur. Sans ordinateur.</string>
+    <string name="host_running">Serveur actif</string>
+    <string name="host_stopped">Serveur arrêté</string>
+    <string name="host_start">Démarrer le serveur</string>
+    <string name="host_stop">Arrêter le serveur</string>
+    <string name="host_no_address">Pas encore d\'adresse Wi-Fi</string>
+    <string name="host_waiting">Téléviseurs sur ce serveur</string>
+    <string name="host_none">Ouvrez Single App Cast sur le téléviseur et saisissez l\'adresse ci-dessus. Sa salle et son code apparaissent ici.</string>
+    <string name="host_pin">PIN %1$s</string>
+    <string name="host_pair">Diffuser vers ce téléviseur</string>
+    <string name="host_qr_hint">Même salle et même PIN que sur le téléviseur</string>
+    <string name="host_other">Autres serveurs</string>
+    <string name="host_port_busy">Le port 8080 est occupé. Libérez-le puis réessayez.</string>
+    <string name="host_retry">Réessayer</string>
+    <string name="host_this_phone">Ce téléphone (serveur)</string>
 </resources>

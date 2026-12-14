@@ -153,14 +153,20 @@ class StreamHttpServer(private val port: Int) {
     companion object {
         private const val TAG = "SacStream"
 
-        /** First non-loopback IPv4 address, which is what the TV has to dial. */
+        /**
+         * First usable IPv4 address, which is what the TV has to dial.
+         *
+         * A phone can hold several addresses at once (Wi-Fi, mobile data, a
+         * VPN). A private LAN address wins, because that is the one the TV can
+         * reach: a carrier address is behind NAT and goes nowhere.
+         */
         fun localAddress(): String? {
             return runCatching {
-                NetworkInterface.getNetworkInterfaces().toList()
+                val all = NetworkInterface.getNetworkInterfaces().toList()
                     .flatMap { it.inetAddresses.toList() }
                     .filterIsInstance<InetAddress>()
-                    .firstOrNull { !it.isLoopbackAddress && it is java.net.Inet4Address }
-                    ?.hostAddress
+                    .filter { it is java.net.Inet4Address && !it.isLoopbackAddress }
+                (all.firstOrNull { it.isSiteLocalAddress } ?: all.firstOrNull())?.hostAddress
             }.getOrNull()
         }
     }

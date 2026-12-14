@@ -302,18 +302,21 @@ class CastController(context: Context) {
                         Protocol.Mode.WEBRTC -> StreamMode.WEBRTC
                         else -> remoteMode
                     }
+                    val currentProjection = projection
                     if (newMode != remoteMode) {
-                        val wasStreaming = engine != null
                         remoteMode = newMode
                         _state.update { it.copy(mode = newMode) }
-                        val currentProjection = projection
-                        if (newMode == StreamMode.FALLBACK && wasStreaming && currentProjection != null) {
-                            // The TV said it cannot decode what we negotiated: switch
-                            // paths here instead of leaving the user with a black screen.
-                            note("receiver asked for the fallback path")
-                            stopStreaming(notifyRemote = false)
-                            startFallback(currentProjection, _state.value.qualityHeight)
-                        }
+                    }
+                    // The TV may have declared "fallback" already in its hello,
+                    // so a mode change is not the trigger; the stream mode is.
+                    if (newMode == StreamMode.FALLBACK &&
+                        _state.value.mode != StreamMode.FALLBACK &&
+                        engine != null &&
+                        currentProjection != null
+                    ) {
+                        note("receiver asked for the fallback path")
+                        stopStreaming(notifyRemote = false)
+                        startFallback(currentProjection, _state.value.qualityHeight)
                     }
                 }
 

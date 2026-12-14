@@ -4,8 +4,10 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import android.util.Log
 import com.singleappcast.cast.CastController
 import com.singleappcast.core.Prefs
+import com.singleappcast.host.HostServer
 
 class SingleAppCastApp : Application() {
 
@@ -14,12 +16,32 @@ class SingleAppCastApp : Application() {
     lateinit var prefs: Prefs
         private set
 
+    /**
+     * The signalling server that runs on this phone. It lives at process level
+     * (not in an Activity) so it keeps serving while the screen is off and the
+     * cast is running: the foreground CastService keeps this process alive.
+     */
+    lateinit var host: HostServer
+        private set
+
     override fun onCreate() {
         super.onCreate()
         instance = this
         prefs = Prefs(this)
         controller = CastController(this)
         createNotificationChannel()
+
+        host = HostServer(addressProvider = { HostServer.lanAddress(this) })
+        if (prefs.hostServerEnabled) {
+            val started = host.start()
+            Log.i(TAG, if (started) "phone hosting signalling" else "signalling server did not start")
+        }
+    }
+
+    /** Start or stop the embedded server, remembering the choice. */
+    fun setHostEnabled(enabled: Boolean) {
+        prefs.hostServerEnabled = enabled
+        if (enabled) host.start() else host.stop()
     }
 
     private fun createNotificationChannel() {
@@ -37,6 +59,7 @@ class SingleAppCastApp : Application() {
     }
 
     companion object {
+        private const val TAG = "SacApp"
         const val CHANNEL_CASTING = "casting"
 
         lateinit var instance: SingleAppCastApp

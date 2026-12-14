@@ -30,10 +30,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.singleappcast.R
 import com.singleappcast.discovery.ReceiverTarget
 import com.singleappcast.discovery.TargetKind
+import com.singleappcast.host.HostState
 
 @Composable
 fun HomeScreen(
     viewModel: CastViewModel,
+    host: HostState,
+    onOpenHost: () -> Unit,
     onOpenManual: () -> Unit,
     onSelect: (ReceiverTarget) -> Unit,
     onRefresh: () -> Unit
@@ -50,7 +53,44 @@ fun HomeScreen(
             title = stringResource(R.string.home_title),
             subtitle = stringResource(R.string.home_subtitle)
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
+
+        // The phone's own server, always one tap away, above the TV list.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(SacSurface, RoundedCornerShape(14.dp))
+                .clickable(onClick = onOpenHost)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.host_this_phone),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = SacText,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(10.dp))
+                StatusPill(
+                    text = stringResource(
+                        if (host.running) R.string.host_running else R.string.host_stopped
+                    ),
+                    color = if (host.running) SacGood else SacMuted
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = if (host.address != null && host.running) {
+                    "${host.address}:${host.port}"
+                } else {
+                    stringResource(R.string.host_no_address)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = SacMuted
+            )
+        }
+
+        Spacer(Modifier.height(20.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(stringResource(R.string.home_devices))

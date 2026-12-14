@@ -25,6 +25,14 @@ class Prefs(context: Context) {
         get() = sp.getInt(KEY_HEIGHT, 1080)
         set(value) = sp.edit { putInt(KEY_HEIGHT, value) }
 
+    /**
+     * The phone is its own signalling server unless the person turns it off to
+     * use a computer or a NAS. Default on: that is the point of this mode.
+     */
+    var hostServerEnabled: Boolean
+        get() = sp.getBoolean(KEY_HOST_SERVER, true)
+        set(value) = sp.edit { putBoolean(KEY_HOST_SERVER, value) }
+
     fun rememberTarget(host: String, port: Int, deviceName: String?) {
         sp.edit {
             putString(KEY_HOST, host)
@@ -38,5 +46,6 @@ class Prefs(context: Context) {
         private const val KEY_PORT = "port"
         private const val KEY_DEVICE = "device"
         private const val KEY_HEIGHT = "height"
+        private const val KEY_HOST_SERVER = "host_server"
     }
 }

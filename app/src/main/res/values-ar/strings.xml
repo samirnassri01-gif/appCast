@@ -101,4 +101,22 @@
     <string name="cast_ended">انتهى البث</string>
     <string name="action_ok">حسنًا</string>
     <string name="action_cancel">إلغاء</string>
+
+    <!-- هذا الهاتف كسيرفر -->
+    <string name="host_title">هاتفك هو السيرفر</string>
+    <string name="host_subtitle">اكتب هذا العنوان في التلفاز مرة واحدة. بلا حاسوب.</string>
+    <string name="host_running">السيرفر يعمل</string>
+    <string name="host_stopped">السيرفر متوقف</string>
+    <string name="host_start">تشغيل السيرفر</string>
+    <string name="host_stop">إيقاف السيرفر</string>
+    <string name="host_no_address">لا يوجد عنوان واي فاي بعد</string>
+    <string name="host_waiting">تلفازات على هذا السيرفر</string>
+    <string name="host_none">افتح تطبيق Single App Cast على التلفاز واكتب العنوان أعلاه هناك. ستظهر غرفته ورمزه هنا.</string>
+    <string name="host_pin">الرمز %1$s</string>
+    <string name="host_pair">بث إلى هذا التلفاز</string>
+    <string name="host_qr_hint">نفس الغرفة والرمز كما على التلفاز</string>
+    <string name="host_other">سيرفرات أخرى</string>
+    <string name="host_port_busy">المنفذ 8080 مستعمل. أوقف ما يستعمله ثم أعد المحاولة.</string>
+    <string name="host_retry">إعادة المحاولة</string>
+    <string name="host_this_phone">هذا الهاتف (سيرفر)</string>
 </resources>
