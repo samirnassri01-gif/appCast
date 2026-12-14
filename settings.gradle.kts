@@ -8,6 +8,8 @@ pluginManagement {
             }
         }
         mavenCentral()
+        // Mirror of Maven Central, for runners that cannot reach repo.maven.apache.org.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
     }
 }
@@ -17,6 +19,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
     }
 }
 
