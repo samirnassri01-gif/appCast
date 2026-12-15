@@ -136,6 +136,15 @@ fun CastScreen(
         Spacer(Modifier.height(16.dp))
         AudioLine(state)
 
+        if (state.selfTest.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = state.selfTest,
+                style = MaterialTheme.typography.labelSmall,
+                color = SacMuted
+            )
+        }
+
         if (state.mode == StreamMode.FALLBACK) {
             Spacer(Modifier.height(12.dp))
             Text(
@@ -293,9 +302,9 @@ private fun statusOf(state: SessionState): Pair<String, Color> = when (state) {
 
 @Composable
 private fun errorText(code: String): String = when {
+    code.startsWith("fallback_failed") -> code
     code.contains("token") || code == "session_expired" -> stringResource(R.string.error_token)
     code == "peer_left" -> stringResource(R.string.error_peer)
     code == "capture_stopped" || code == "capture_refused" -> stringResource(R.string.cast_ended)
-    code.startsWith("fallback_failed") -> stringResource(R.string.error_generic)
     else -> stringResource(R.string.error_generic)
 }

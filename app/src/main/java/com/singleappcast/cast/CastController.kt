@@ -57,6 +57,11 @@ class CastController(context: Context) {
     private var remoteMode: StreamMode = StreamMode.WEBRTC
     private var paused = false
 
+    /** Marks the fallback run in progress, so a stopped one cannot report. */
+    private var fallbackToken: Any? = null
+    private var fallbackWatchdog: Runnable? = null
+    private var fallbackSelfTest: Runnable? = null
+
     fun note(message: String) {
         Log.d(TAG, message)
         _log.update { (it + message).takeLast(80) }
@@ -148,8 +153,11 @@ class CastController(context: Context) {
         engine = null
         fallback?.stop()
         fallback = null
+        clearFallbackTimers()
+        fallbackToken = null
         audioCleanup()
         paused = false
+        _state.update { it.copy(selfTest = "") }
         if (session != null) {
             _state.update {
                 it.copy(
@@ -223,9 +231,13 @@ class CastController(context: Context) {
 
     private fun startFallback(projection: MediaProjection, height: Int) {
         fallback?.stop()
+        clearFallbackTimers()
         val port = FALLBACK_PORT
+        val token = Any()
+        fallbackToken = token
         val encoder = FallbackEncoder(appContext, object : FallbackEncoder.Listener {
             override fun onFallbackStarted(url: String) {
+                if (fallbackToken !== token) return
                 note("fallback stream at $url")
                 _state.update { it.copy(fallbackUrl = url, mode = StreamMode.FALLBACK) }
                 signalling?.sendControl(
@@ -237,11 +249,12 @@ class CastController(context: Context) {
             override fun onFallbackStopped() = Unit
 
             override fun onFallbackError(message: String) {
-                note("fallback error: $message")
-                _state.update { it.copy(error = "fallback_failed: $message") }
+                if (fallbackToken !== token) return
+                failFallback("fallback_failed: $message")
             }
 
             override fun onFallbackStats(kbps: Int, width: Int, height: Int) {
+                if (fallbackToken !== token) return
                 _state.update {
                     it.copy(
                         stats = QualityStats(
@@ -256,9 +269,67 @@ class CastController(context: Context) {
         })
         fallback = encoder
         val ok = encoder.start(projection, height, 30, port)
-        if (ok) {
-            _state.update { it.copy(session = SessionState.STREAMING, mode = StreamMode.FALLBACK) }
+        if (!ok) {
+            // The listener already named the reason when the encoder threw or
+            // the port was taken; keep that instead of a generic code.
+            val reported = _state.value.error
+            if (reported == null || !reported.startsWith("fallback_failed")) {
+                failFallback("fallback_failed: encoder_start_failed")
+            } else {
+                note("fallback failure: $reported")
+                _state.update { it.copy(session = SessionState.ERROR) }
+            }
+            return
         }
+        _state.update { it.copy(session = SessionState.STREAMING, mode = StreamMode.FALLBACK) }
+        armFallbackWatchdog(encoder, token)
+        runFallbackSelfTest(encoder, port, token)
+    }
+
+    /** A fallback failure has to be visible on the phone, not only in the log. */
+    private fun failFallback(reason: String) {
+        note("fallback failure: $reason")
+        fallbackWatchdog?.let { handler.removeCallbacks(it) }
+        fallbackWatchdog = null
+        _state.update { it.copy(error = reason, session = SessionState.ERROR) }
+    }
+
+    /** No frame in three seconds means nothing is ever going to play. */
+    private fun armFallbackWatchdog(encoder: FallbackEncoder, token: Any) {
+        fallbackWatchdog?.let { handler.removeCallbacks(it) }
+        val task = Runnable {
+            if (fallbackToken === token && encoder.framesWritten() == 0L) {
+                failFallback("fallback_failed: encoder produced no frames")
+            }
+        }
+        fallbackWatchdog = task
+        handler.postDelayed(task, FALLBACK_FRAME_TIMEOUT_MS)
+    }
+
+    /** One small line: stream URL, whether the port answers, bytes in the first second. */
+    private fun runFallbackSelfTest(encoder: FallbackEncoder, port: Int, token: Any) {
+        fallbackSelfTest?.let { handler.removeCallbacks(it) }
+        val task = Runnable {
+            if (fallbackToken === token) {
+                val clients = encoder.clientCount()
+                val listening = encoder.isListening(port)
+                val kiloBytes = encoder.bytesWritten() / 1024
+                val line = "self-test: ${_state.value.fallbackUrl ?: "-"} · port $port " +
+                    (if (listening) "listening" else "NOT listening") +
+                    " · 1st s: $kiloBytes KB muxed, $clients client(s)"
+                note(line)
+                _state.update { it.copy(selfTest = line) }
+            }
+        }
+        fallbackSelfTest = task
+        handler.postDelayed(task, FALLBACK_SELF_TEST_MS)
+    }
+
+    private fun clearFallbackTimers() {
+        fallbackWatchdog?.let { handler.removeCallbacks(it) }
+        fallbackWatchdog = null
+        fallbackSelfTest?.let { handler.removeCallbacks(it) }
+        fallbackSelfTest = null
     }
 
     /* ---------------------------------------------------------- signalling */
@@ -417,5 +488,9 @@ class CastController(context: Context) {
 
         /** avplay pulls http://<phone>:9090/live.ts in fallback mode. */
         const val FALLBACK_PORT = 9090
+
+        /** A fallback that has produced nothing in this long will never play. */
+        private const val FALLBACK_FRAME_TIMEOUT_MS = 3_000L
+        private const val FALLBACK_SELF_TEST_MS = 1_000L
     }
 }

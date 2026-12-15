@@ -10,6 +10,8 @@ import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Surface
 import android.view.WindowManager
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.nio.ByteBuffer
 
 /**
@@ -45,6 +47,10 @@ class FallbackEncoder(
 
     @Volatile
     private var running = false
+
+    /** Access units handed to the muxer; stays 0 when the encoder never starts. */
+    @Volatile
+    private var frameCount = 0L
     private var lastBytesAt = 0L
     private var lastBytes = 0L
     private var widthPx = 1280
@@ -99,6 +105,7 @@ class FallbackEncoder(
             )
 
             running = true
+            frameCount = 0L
             drainThread = Thread({ drain(encoder) }, "sac-avc-drain").apply {
                 isDaemon = true
                 start()
@@ -148,6 +155,7 @@ class FallbackEncoder(
                             } else {
                                 val keyframe = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                                 muxer?.writeAccessUnit(data, info.presentationTimeUs, keyframe)
+                                frameCount += 1
                                 reportBitrate()
                             }
                         }
@@ -241,6 +249,26 @@ class FallbackEncoder(
         muxer = null
         listener.onFallbackStopped()
     }
+
+    /** Access units written since start(); zero means no picture was produced. */
+    fun framesWritten(): Long = frameCount
+
+    /** TS bytes muxed so far, which is what the self-test reports. */
+    fun bytesWritten(): Long = muxer?.bytesWritten ?: 0L
+
+    /** avplay (or anything on the LAN) currently pulling the stream. */
+    fun clientCount(): Int = server?.clientCount() ?: 0
+
+    /**
+     * Real check that the fallback port answers: a loopback TCP connect, so the
+     * phone can say "listening" only when it is true.
+     */
+    fun isListening(port: Int): Boolean = runCatching {
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress("127.0.0.1", port), 250)
+            true
+        }
+    }.getOrDefault(false)
 
     companion object {
         private const val TAG = "SacFallback"

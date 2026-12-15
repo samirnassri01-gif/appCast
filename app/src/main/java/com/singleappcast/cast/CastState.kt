@@ -43,5 +43,7 @@ data class CastUiState(
     val qualityHeight: Int = 1080,
     val error: String? = null,
     val receiverName: String? = null,
-    val fallbackUrl: String? = null
+    val fallbackUrl: String? = null,
+    /** One-line proof the fallback stream is alive: URL, port, bytes muxed. */
+    val selfTest: String = ""
 )
