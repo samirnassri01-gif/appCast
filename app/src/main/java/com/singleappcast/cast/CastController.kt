@@ -157,7 +157,7 @@ class CastController(context: Context) {
         fallbackToken = null
         audioCleanup()
         paused = false
-        _state.update { it.copy(selfTest = "") }
+        _state.update { it.copy(selfTest = "", fallbackLive = "") }
         if (session != null) {
             _state.update {
                 it.copy(
@@ -253,21 +253,26 @@ class CastController(context: Context) {
                 failFallback("fallback_failed: $message")
             }
 
-            override fun onFallbackStats(kbps: Int, width: Int, height: Int) {
+            override fun onFallbackStats(kbps: Int, width: Int, height: Int, fps: Int, delayMs: Int) {
                 if (fallbackToken !== token) return
+                val lag = if (delayMs >= 0) "$delayMs ms" else "n/a"
                 _state.update {
                     it.copy(
                         stats = QualityStats(
                             bitrateKbps = kbps,
                             width = width,
                             height = height,
-                            fps = 30
-                        )
+                            fps = fps
+                        ),
+                        // The state line the next test reads: measured fps,
+                        // bitrate, and capture-to-socket delay on the phone.
+                        fallbackLive = "stream: $fps fps · $kbps kbps · delay $lag"
                     )
                 }
             }
         })
         fallback = encoder
+        _state.update { it.copy(fallbackLive = "") }
         val ok = encoder.start(projection, height, 30, port)
         if (!ok) {
             // The listener already named the reason when the encoder threw or

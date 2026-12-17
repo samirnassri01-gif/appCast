@@ -145,6 +145,15 @@ fun CastScreen(
             )
         }
 
+        if (state.fallbackLive.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = state.fallbackLive,
+                style = MaterialTheme.typography.labelSmall,
+                color = SacMuted
+            )
+        }
+
         if (state.mode == StreamMode.FALLBACK) {
             Spacer(Modifier.height(12.dp))
             Text(
