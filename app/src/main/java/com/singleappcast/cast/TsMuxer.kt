@@ -10,8 +10,13 @@ import java.io.ByteArrayOutputStream
  * packets. avplay can play the result as a progressive HTTP stream.
  *
  * Not a general muxer. One program, one video stream, no audio.
+ *
+ * Latency: the sink gets the packets of one access unit in a single call, so
+ * the HTTP server writes and flushes one frame at a time; PAT/PMT go out at
+ * the start, every few seconds and whenever a new client asks for them, not
+ * on every keyframe.
  */
-class TsMuxer(private val sink: (ByteArray) -> Unit) {
+class TsMuxer(private val sink: (ByteArray, Long) -> Unit) {
 
     private var byteCount = 0L
     private var ccPat = 0
@@ -19,11 +24,25 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
     private var ccVideo = 0
     private var codecConfig: ByteArray? = null
     private var lastPsiAt = 0L
+    private var basePtsUs = Long.MIN_VALUE
+
+    /** Set when a client joins, so it gets PAT/PMT on the next frame. */
+    @Volatile
+    private var psiRequested = true
 
     fun setCodecConfig(config: ByteArray) {
         codecConfig = config.copyOf()
     }
 
+    fun requestPsi() {
+        psiRequested = true
+    }
+
+    /**
+     * Muxes one access unit. [presentationTimeUs] is also handed to the sink,
+     * which measures the delay from the capture timestamp to the socket.
+     */
+    @Synchronized
     fun writeAccessUnit(data: ByteArray, presentationTimeUs: Long, keyframe: Boolean) {
         if (data.isEmpty()) return
         val payload = ByteArrayOutputStream(data.size + 64)
@@ -31,25 +50,36 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
             codecConfig?.let { payload.write(it) }
         }
         payload.write(data)
-        val pts = presentationTimeUs * 90 / 1000
 
-        // Repeat PSI every couple of seconds and always before a keyframe, so a
-        // player that joins mid-stream can start decoding.
+        // Rebase to the first frame: a long phone uptime would otherwise push
+        // the 33-bit PTS through its wrap (26.5 h) in the middle of a cast.
+        if (basePtsUs == Long.MIN_VALUE) basePtsUs = presentationTimeUs
+        val pts = (presentationTimeUs - basePtsUs) * 90 / 1000
+
+        val out = ByteArrayOutputStream(data.size + 256)
+
+        // PAT/PMT at the start, on request, and every few seconds so a player
+        // that joins mid-stream can still pick up the program.
         val now = System.currentTimeMillis()
-        if (keyframe || now - lastPsiAt > 2000) {
-            writePsi()
+        if (psiRequested || lastPsiAt == 0L || now - lastPsiAt >= PSI_INTERVAL_MS) {
+            writePsi(out)
             lastPsiAt = now
+            psiRequested = false
         }
-        writePes(payload.toByteArray(), pts, keyframe)
+        writePes(out, payload.toByteArray(), pts)
+
+        val chunk = out.toByteArray()
+        byteCount += chunk.size
+        sink(chunk, presentationTimeUs)
     }
 
-    private fun writePsi() {
+    private fun writePsi(out: ByteArrayOutputStream) {
         val pat = buildPat()
         val pmt = buildPmt()
         // The PAT belongs on PID 0. On anything else a player never finds the
         // program, and the picture never starts.
-        writeSection(PID_PAT, pat, null)
-        writeSection(PID_PMT, pmt, null)
+        writeSection(out, PID_PAT, pat)
+        writeSection(out, PID_PMT, pmt)
     }
 
     private fun buildPat(): ByteArray {
@@ -95,15 +125,15 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
         return out
     }
 
-    private fun writeSection(pid: Int, section: ByteArray, pcr: Long?) {
+    private fun writeSection(out: ByteArrayOutputStream, pid: Int, section: ByteArray) {
         val pointerField = byteArrayOf(0x00)
         val payload = ByteArray(pointerField.size + section.size)
         System.arraycopy(pointerField, 0, payload, 0, 1)
         System.arraycopy(section, 0, payload, 1, section.size)
-        emit(pid, payloadUnitStart = true, payload = payload, pcr = pcr)
+        emit(out, pid, payloadUnitStart = true, payload = payload, pcr = null)
     }
 
-    private fun writePes(accessUnit: ByteArray, pts: Long, keyframe: Boolean) {
+    private fun writePes(out: ByteArrayOutputStream, accessUnit: ByteArray, pts: Long) {
         val header = ByteArrayOutputStream()
         header.write(0x00); header.write(0x00); header.write(0x01); header.write(0xE0)
         header.write(0x00); header.write(0x00) // PES_packet_length: 0 = unbounded (video)
@@ -113,11 +143,14 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
         writeTimestamp(header, PTS_PREFIX, pts)
         writeTimestamp(header, DTS_PREFIX, pts)
         header.write(accessUnit)
+        // PCR on every access unit (30 per second): the TV can lock its clock
+        // to the stream immediately instead of waiting for the next keyframe.
         emit(
+            out,
             PID_VIDEO,
             payloadUnitStart = true,
             payload = header.toByteArray(),
-            pcr = if (keyframe) pts else null
+            pcr = pts
         )
     }
 
@@ -130,7 +163,13 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
         out.write((((ts and 0x7F) shl 1).toInt() or 0x01))
     }
 
-    private fun emit(pid: Int, payloadUnitStart: Boolean, payload: ByteArray, pcr: Long?) {
+    private fun emit(
+        out: ByteArrayOutputStream,
+        pid: Int,
+        payloadUnitStart: Boolean,
+        payload: ByteArray,
+        pcr: Long?
+    ) {
         var offset = 0
         var first = true
         while (offset < payload.size) {
@@ -170,10 +209,9 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
             }
 
             System.arraycopy(payload, offset, packet, headerEnd, payloadLen)
+            out.write(packet)
             offset += payloadLen
             first = false
-            sink(packet)
-            byteCount += packet.size
         }
     }
 
@@ -203,6 +241,9 @@ class TsMuxer(private val sink: (ByteArray) -> Unit) {
 
         private const val PTS_PREFIX = 0x03
         private const val DTS_PREFIX = 0x01
+
+        /** PAT/PMT repeat interval; a new client also forces one at once. */
+        private const val PSI_INTERVAL_MS = 5_000L
 
         private val CRC_TABLE = IntArray(256).also { table ->
             for (i in 0 until 256) {
