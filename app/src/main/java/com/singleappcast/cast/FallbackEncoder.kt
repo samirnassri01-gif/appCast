@@ -26,6 +26,11 @@ import java.nio.ByteBuffer
  * documented RTP input mode, so a progressive HTTP MPEG-TS stream is used
  * instead - the same container HLS uses, just not segmented. See
  * docs/LIMITATIONS.md.
+ *
+ * Latency: the encoder is configured for low latency (baseline profile, no
+ * B-frames, realtime priority), every access unit is muxed and handed to the
+ * HTTP server at once, and the stats line carries the measured delay from the
+ * capture timestamp to the bytes on the socket.
  */
 class FallbackEncoder(
     private val context: Context,
@@ -35,7 +40,7 @@ class FallbackEncoder(
         fun onFallbackStarted(url: String)
         fun onFallbackStopped()
         fun onFallbackError(message: String)
-        fun onFallbackStats(kbps: Int, width: Int, height: Int)
+        fun onFallbackStats(kbps: Int, width: Int, height: Int, fps: Int, delayMs: Int)
     }
 
     private var codec: MediaCodec? = null
@@ -53,6 +58,7 @@ class FallbackEncoder(
     private var frameCount = 0L
     private var lastBytesAt = 0L
     private var lastBytes = 0L
+    private var windowFrames = 0L
     private var widthPx = 1280
     private var heightPx = 720
 
@@ -70,27 +76,20 @@ class FallbackEncoder(
         server = http
 
         return try {
-            val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, widthPx, heightPx).apply {
-                setInteger(
-                    MediaFormat.KEY_COLOR_FORMAT,
-                    MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface
-                )
-                setInteger(MediaFormat.KEY_BIT_RATE, if (heightPx >= 1080) 8_000_000 else 4_000_000)
-                setInteger(MediaFormat.KEY_FRAME_RATE, fps)
-                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
-                setInteger(
-                    MediaFormat.KEY_BITRATE_MODE,
-                    MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
-                )
-            }
-            val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            val encoder = createEncoder(fps)
             val surface = encoder.createInputSurface()
             encoder.start()
 
             codec = encoder
             inputSurface = surface
-            muxer = TsMuxer { packet -> http.publish(packet) }
+            val tsMuxer = TsMuxer { chunk, captureUs -> http.publish(chunk, captureUs) }
+            muxer = tsMuxer
+            // A TV that joins (or rejoins) gets PAT/PMT and a keyframe at once
+            // instead of waiting for the next periodic ones.
+            http.onClientConnected = {
+                tsMuxer.requestPsi()
+                requestSyncFrame()
+            }
 
             val density = density()
             virtualDisplay = projection.createVirtualDisplay(
@@ -106,6 +105,9 @@ class FallbackEncoder(
 
             running = true
             frameCount = 0L
+            lastBytesAt = 0L
+            lastBytes = 0L
+            windowFrames = 0L
             drainThread = Thread({ drain(encoder) }, "sac-avc-drain").apply {
                 isDaemon = true
                 start()
@@ -122,14 +124,67 @@ class FallbackEncoder(
         }
     }
 
+    /**
+     * Low-latency format: bitrate for the size, the requested frame rate, a
+     * keyframe every second, and the low-latency set (baseline profile, no
+     * B-frames, realtime priority, low-latency hint). If the device refuses a
+     * key, the plain CBR format is used so the fallback still starts.
+     */
+    private fun createEncoder(fps: Int): MediaCodec {
+        val tuned = try {
+            openEncoder(tunedFormat(fps))
+        } catch (e: Exception) {
+            Log.w(TAG, "low-latency format refused (${e.message}), using plain CBR")
+            null
+        }
+        return tuned ?: openEncoder(baseFormat(fps))
+    }
+
+    private fun openEncoder(format: MediaFormat): MediaCodec {
+        val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        try {
+            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        } catch (e: Exception) {
+            runCatching { encoder.release() }
+            throw e
+        }
+        return encoder
+    }
+
+    private fun baseFormat(fps: Int): MediaFormat {
+        // 2.5 Mbps at 720p, 5 Mbps at 1080p: enough for a phone screen on the
+        // LAN, while every frame stays small enough to flush in one write.
+        val bitrate = if (heightPx >= 1080) 5_000_000 else 2_500_000
+        return MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, widthPx, heightPx).apply {
+            setInteger(
+                MediaFormat.KEY_COLOR_FORMAT,
+                MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface
+            )
+            setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+            setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            setInteger(
+                MediaFormat.KEY_BITRATE_MODE,
+                MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
+            )
+        }
+    }
+
+    private fun tunedFormat(fps: Int): MediaFormat = baseFormat(fps).apply {
+        // Baseline has no B-frames, so nothing is reordered before it is sent.
+        setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
+        setInteger(MediaFormat.KEY_PRIORITY, 0) // 0 = realtime
+        // Desired encoder latency in frames: one in, one out.
+        setInteger(MediaFormat.KEY_LATENCY, 1)
+    }
+
     private fun drain(encoder: MediaCodec) {
         val info = MediaCodec.BufferInfo()
         val config = java.io.ByteArrayOutputStream()
-        var pendingConfig = false
 
         while (running) {
             val index = try {
-                encoder.dequeueOutputBuffer(info, 10_000)
+                encoder.dequeueOutputBuffer(info, 5_000)
             } catch (e: IllegalStateException) {
                 break
             }
@@ -139,8 +194,7 @@ class FallbackEncoder(
                     val format = encoder.outputFormat
                     format.getByteBuffer("csd-0")?.let { readBytes(it, config) }
                     format.getByteBuffer("csd-1")?.let { readBytes(it, config) }
-                    pendingConfig = config.size() > 0
-                    if (pendingConfig) muxer?.setCodecConfig(config.toByteArray())
+                    if (config.size() > 0) muxer?.setCodecConfig(config.toByteArray())
                 }
                 index >= 0 -> {
                     val buffer: ByteBuffer = encoder.getOutputBuffer(index) ?: continue
@@ -156,7 +210,8 @@ class FallbackEncoder(
                                 val keyframe = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                                 muxer?.writeAccessUnit(data, info.presentationTimeUs, keyframe)
                                 frameCount += 1
-                                reportBitrate()
+                                windowFrames += 1
+                                reportStats()
                             }
                         }
                     } finally {
@@ -167,7 +222,8 @@ class FallbackEncoder(
         }
     }
 
-    private fun reportBitrate() {
+    /** Once a second: measured fps, bitrate and the capture-to-socket delay. */
+    private fun reportStats() {
         val now = System.currentTimeMillis()
         val bytes = muxer?.bytesWritten ?: 0L
         if (lastBytesAt == 0L) {
@@ -175,12 +231,38 @@ class FallbackEncoder(
             lastBytes = bytes
             return
         }
-        if (now - lastBytesAt >= 1000) {
-            val kbps = ((bytes - lastBytes) * 8 / (now - lastBytesAt)).toInt()
-            lastBytes = bytes
-            lastBytesAt = now
-            listener.onFallbackStats(kbps, widthPx, heightPx)
+        val elapsed = now - lastBytesAt
+        if (elapsed < 1000) return
+        val kbps = ((bytes - lastBytes) * 8 / elapsed).toInt()
+        val fps = (windowFrames * 1000 / elapsed).toInt()
+        lastBytes = bytes
+        lastBytesAt = now
+        windowFrames = 0
+
+        val latency = server?.takeLatencyMs()
+        // Prefer capture frame timestamp to bytes on the socket; if the encoder
+        // timestamps are not on the system clock, fall back to encoder output
+        // to bytes on the socket.
+        val delayMs = when {
+            latency == null -> -1
+            latency[0] >= 0 -> latency[0].toInt()
+            latency[1] >= 0 -> latency[1].toInt()
+            else -> -1
         }
+        server?.takeDroppedChunks()?.let { drops ->
+            if (drops > 0) Log.w(TAG, "slow client: dropped $drops frame(s)")
+        }
+        listener.onFallbackStats(kbps, widthPx, heightPx, fps, delayMs)
+    }
+
+    /** Asks the encoder for a keyframe now (a new TV client just connected). */
+    private fun requestSyncFrame() {
+        val encoder = codec ?: return
+        runCatching {
+            encoder.setParameters(Bundle().apply {
+                putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0)
+            })
+        }.onFailure { Log.w(TAG, "sync frame request failed: ${it.message}") }
     }
 
     private fun readBytes(buffer: ByteBuffer, out: java.io.ByteArrayOutputStream) {
@@ -244,6 +326,7 @@ class FallbackEncoder(
         codec = null
         runCatching { inputSurface?.release() }
         inputSurface = null
+        server?.onClientConnected = null
         server?.stop()
         server = null
         muxer = null
