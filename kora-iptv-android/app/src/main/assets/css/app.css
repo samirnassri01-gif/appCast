@@ -1,0 +1,471 @@
+/* Kora IPTV - dark, RTL, sized in vmin so a 1080p and a 720p panel lay out
+   the same. Written for the Tizen 5.5 web engine: no flex `gap`, no `inset`
+   shorthand, no `aspect-ratio`. Spacing comes from margins. */
+
+:root {
+    --bg: #0f1115;
+    --surface: #1a1d24;
+    --surface2: #252b35;
+    --line: #2e3440;
+    --text: #f2f4f8;
+    --muted: #97a0ae;
+    --accent: #ffc247;
+    --good: #3ddc84;
+    --bad: #ff6b6b;
+    --radius: 1.1vmin;
+    --pad: 2.8vmin;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Samsung One", "SamsungOne", "Noto Naskh Arabic", "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+body { direction: rtl; }
+
+#app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+/* ---------- debug line ---------- */
+
+.dbg {
+    position: absolute;
+    left: 1.4vmin;
+    bottom: 0.9vmin;
+    z-index: 60;
+    max-width: 88%;
+    font-size: 1.5vmin;
+    line-height: 1.4;
+    color: #6f7885;
+    direction: ltr;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+/* ---------- screens ---------- */
+
+.screen {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    padding: var(--pad) var(--pad) 5.2vmin var(--pad);
+}
+
+.screen.active { display: flex; }
+
+/* ---------- top bar ---------- */
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto;
+    padding-bottom: 1.5vmin;
+    min-height: 7vmin;
+}
+
+.brand {
+    font-size: 3vmin;
+    font-weight: 700;
+    letter-spacing: 0.2vmin;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    max-width: 52%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.brand-dot {
+    display: inline-block;
+    width: 1.5vmin;
+    height: 1.5vmin;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-left: 1.2vmin;
+    flex: 0 0 auto;
+}
+
+.topbar-sub {
+    font-size: 1.9vmin;
+    color: var(--muted);
+    direction: ltr;
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.btn {
+    display: inline-block;
+    border: 0.3vmin solid transparent;
+    border-radius: 0.9vmin;
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 2.2vmin;
+    line-height: 1;
+    padding: 1.5vmin 2.2vmin;
+    margin-right: 1.1vmin;
+    cursor: pointer;
+}
+
+.btn.primary { background: var(--accent); color: #17130a; font-weight: 700; }
+
+.focusable { outline: none; }
+
+.focusable.focused {
+    border-color: var(--accent);
+    background: var(--surface2);
+}
+
+.btn.focused { background: var(--surface2); border-color: var(--accent); }
+.btn.primary.focused { background: #ffd166; }
+
+.chip {
+    font-size: 1.9vmin;
+    color: var(--muted);
+    padding: 1.2vmin 1.8vmin;
+    background: var(--surface);
+    border-radius: 0.9vmin;
+    margin-right: 1.1vmin;
+    white-space: nowrap;
+}
+
+.status {
+    flex: 0 0 auto;
+    min-height: 3.1vmin;
+    font-size: 1.9vmin;
+    color: var(--muted);
+    padding: 0.3vmin 0.4vmin 0.6vmin 0.4vmin;
+}
+
+.status.err { color: var(--bad); }
+
+.hint {
+    flex: 0 0 auto;
+    font-size: 1.8vmin;
+    color: var(--muted);
+    padding-top: 0.9vmin;
+    text-align: center;
+}
+
+/* ---------- vertical list ---------- */
+
+.vlist {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0.4vmin 0.5vmin 0.4vmin 0.5vmin;
+    -webkit-overflow-scrolling: touch;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    height: 8.2vmin;
+    padding: 0 1.8vmin 0 1.8vmin;
+    margin-bottom: 0.9vmin;
+    background: var(--surface);
+    border: 0.3vmin solid transparent;
+    border-radius: var(--radius);
+}
+
+.star {
+    flex: 0 0 auto;
+    width: 4vmin;
+    font-size: 3vmin;
+    line-height: 1;
+    color: #5b6472;
+    text-align: center;
+}
+
+.star.on { color: var(--accent); }
+
+.logo {
+    position: relative;
+    flex: 0 0 auto;
+    width: 7.6vmin;
+    height: 6.2vmin;
+    margin: 0 1.4vmin 0 1.4vmin;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo-ph {
+    width: 5.4vmin;
+    height: 5.4vmin;
+    border-radius: 50%;
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 2.5vmin;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo-img {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.name {
+    flex: 1 1 auto;
+    font-size: 2.4vmin;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    direction: ltr;
+    text-align: right;
+}
+
+/* a channel row has the name on the left of the RTL row, so it reads LTR */
+.row .name { unicode-bidi: plaintext; }
+
+/* ---------- accounts ---------- */
+
+.accounts-wrap {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding-top: 1.5vmin;
+}
+
+.accounts-title {
+    font-size: 2.8vmin;
+    color: var(--text);
+    margin-bottom: 1.8vmin;
+    padding-right: 0.4vmin;
+}
+
+.account-list { display: block; }
+
+.acc-group {
+    font-size: 1.9vmin;
+    color: var(--muted);
+    direction: ltr;
+    text-align: right;
+    padding: 0.6vmin 0.8vmin 1vmin 0.8vmin;
+    margin-top: 1.2vmin;
+}
+
+.account-card {
+    display: block;
+    background: var(--surface);
+    border: 0.3vmin solid transparent;
+    border-radius: 1.4vmin;
+    padding: 1.7vmin 2.4vmin 1.7vmin 2.4vmin;
+    margin-bottom: 1.3vmin;
+}
+
+.acc-head {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.6vmin;
+}
+
+.acc-name {
+    font-size: 2.9vmin;
+    font-weight: 700;
+    color: var(--text);
+    direction: ltr;
+    unicode-bidi: plaintext;
+}
+
+.badge {
+    font-size: 1.7vmin;
+    color: #17130a;
+    background: var(--accent);
+    border-radius: 0.7vmin;
+    padding: 0.5vmin 1.1vmin;
+    margin-right: 1.2vmin;
+}
+
+.badge.on { background: var(--good); }
+
+.acc-note {
+    font-size: 1.95vmin;
+    color: var(--muted);
+    line-height: 1.45;
+}
+
+/* ---------- search ---------- */
+
+.search-echo {
+    flex: 0 0 auto;
+    min-height: 5.4vmin;
+    font-size: 3vmin;
+    padding: 0.8vmin 1.8vmin 0.8vmin 1.8vmin;
+    margin-bottom: 1.1vmin;
+    background: var(--surface);
+    border: 0.3vmin solid var(--line);
+    border-radius: 1vmin;
+    direction: ltr;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.keyboard {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 0.8vmin;
+}
+
+.kb-row {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.7vmin;
+}
+
+.key {
+    width: 5.4vmin;
+    height: 5.4vmin;
+    margin: 0 0.35vmin 0 0.35vmin;
+    border: 0.3vmin solid transparent;
+    border-radius: 0.8vmin;
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 2.2vmin;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.key.wide {
+    width: auto;
+    min-width: 12vmin;
+    padding: 0 1.6vmin 0 1.6vmin;
+    font-size: 2vmin;
+}
+
+.key.primary { background: var(--accent); color: #17130a; }
+
+.key.focused { border-color: var(--accent); background: var(--surface2); }
+.key.primary.focused { background: #ffd166; }
+
+/* ---------- player ---------- */
+
+.screen.player {
+    padding: 0;
+    background: #000;
+}
+
+.player-stage {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: #000;
+    overflow: hidden;
+}
+
+.player-hud {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    padding: 2vmin 3vmin 4vmin 3vmin;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 20;
+    pointer-events: none;
+}
+
+.player-title {
+    font-size: 3.1vmin;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    direction: ltr;
+    text-align: right;
+    unicode-bidi: plaintext;
+}
+
+.player-sub {
+    font-size: 1.9vmin;
+    color: #b9c1cd;
+    margin-top: 0.6vmin;
+    direction: ltr;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.player-hint {
+    position: absolute;
+    right: 0;
+    left: 0;
+    bottom: 2.2vmin;
+    z-index: 20;
+    pointer-events: none;
+}
+
+/* ---------- overlay ---------- */
+
+.overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4, 6, 9, 0.86);
+}
+
+.overlay.open { display: flex; }
+
+.overlay-box {
+    max-width: 70%;
+    text-align: center;
+    background: var(--surface);
+    border: 0.3vmin solid var(--line);
+    border-radius: 1.6vmin;
+    padding: 3vmin 4vmin 3vmin 4vmin;
+}
+
+.overlay-text {
+    font-size: 2.6vmin;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 2vmin;
+}
+
+.overlay-box .btn { margin: 0; padding: 1.9vmin 3vmin 1.9vmin 3vmin; font-size: 2.4vmin; }
