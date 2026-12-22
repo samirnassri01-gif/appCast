@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>Kora IPTV</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+    <!-- One small line at the bottom: what happened last and where the ring
+         is, so a photo of the TV says where it stopped. -->
+    <div id="dbg" class="dbg"></div>
+
+    <!-- 1. Accounts: one card per account, each with its own server. -->
+    <section id="screen-accounts" class="screen active">
+        <header class="topbar">
+            <div class="brand"><span class="brand-dot"></span> KORA IPTV</div>
+            <div class="topbar-sub">Xtream + دراما · 10 مصادر</div>
+        </header>
+        <div class="accounts-wrap">
+            <div class="accounts-title">اختار الحساب</div>
+            <div id="account-list" class="account-list"></div>
+            <div class="hint">OK يدخل بالحساب المختار · رجوع يخرج</div>
+        </div>
+    </section>
+
+    <!-- 2. Categories: the live category list, Arabic/Morocco first. -->
+    <section id="screen-categories" class="screen">
+        <header class="topbar">
+            <div class="brand"><span class="brand-dot"></span> <span id="cat-account">KORA IPTV</span></div>
+            <div class="topbar-actions">
+                <button class="btn focusable" data-action="open-search">بحث</button>
+                <button class="btn focusable" data-action="open-fav">المفضلة</button>
+                <button class="btn focusable" data-action="open-accounts">تبديل الحساب</button>
+            </div>
+        </header>
+        <div id="cat-status" class="status"></div>
+        <div id="cat-list" class="vlist"></div>
+    </section>
+
+    <!-- 3. Channels: one category; OK plays, right arrow toggles favourite. -->
+    <section id="screen-channels" class="screen">
+        <header class="topbar">
+            <div class="brand" id="ch-title">…</div>
+            <div class="topbar-actions">
+                <button class="btn focusable" data-action="back">رجوع</button>
+                <span id="ch-count" class="chip"></span>
+            </div>
+        </header>
+        <div id="ch-status" class="status"></div>
+        <div id="ch-list" class="vlist"></div>
+        <div class="hint">OK تشغيل · ▶ المفضلة · رجوع للأقسام</div>
+    </section>
+
+    <!-- 4. Favourites: saved channels for this account. -->
+    <section id="screen-fav" class="screen">
+        <header class="topbar">
+            <div class="brand">المفضلة</div>
+            <div class="topbar-actions">
+                <button class="btn focusable" data-action="back">رجوع</button>
+                <span id="fav-count" class="chip"></span>
+            </div>
+        </header>
+        <div id="fav-status" class="status"></div>
+        <div id="fav-list" class="vlist"></div>
+        <div class="hint">OK تشغيل · ▶ حذف من المفضلة · رجوع للأقسام</div>
+    </section>
+
+    <!-- 5. Search: on-screen keyboard (A-Z, 0-9) and the results list. -->
+    <section id="screen-search" class="screen">
+        <header class="topbar">
+            <div class="brand">بحث</div>
+            <div class="topbar-actions">
+                <button class="btn focusable" data-action="back">رجوع</button>
+                <button class="btn primary focusable" data-action="search-run">بحث</button>
+                <button class="btn focusable" data-action="search-clear">مسح</button>
+            </div>
+        </header>
+        <div id="search-echo" class="search-echo"></div>
+        <div id="kb" class="keyboard"></div>
+        <div id="search-status" class="status"></div>
+        <div id="search-results" class="vlist"></div>
+    </section>
+
+    <!-- 6. Player: avplay for m3u8/ts, html5 video as the fallback. -->
+    <section id="screen-player" class="screen player">
+        <div id="player-stage" class="player-stage"></div>
+        <div class="player-hud">
+            <div id="player-title" class="player-title"></div>
+            <div id="player-sub" class="player-sub"></div>
+        </div>
+        <div class="hint player-hint">OK إيقاف/تشغيل · ▲▼ تبديل القناة · رجوع للائحة</div>
+    </section>
+
+    <!-- Loading / error overlay. Its button is the only focus while open. -->
+    <div id="overlay" class="overlay">
+        <div class="overlay-box">
+            <div id="overlay-text" class="overlay-text"></div>
+            <button id="overlay-btn" class="btn primary focusable">جرب مرة أخرى</button>
+        </div>
+    </div>
+</div>
+<script src="js/dramalive-aes.js"></script>
+<script src="js/dramalive.js"></script>
+<script src="js/api.js"></script>
+<script src="js/player.js"></script>
+<script src="js/app.js"></script>
+<script src="js/touch.js"></script>
+</body>
+</html>
