@@ -10,7 +10,9 @@
  * Endpoints used here:
  *   gs    settings        -> settings.serverSettingsModel (.live_url .redirect_url ...)
  *   glt   topics          {type: tv|radio}        -> live_topics[]
- *   glbi  topic channels  {id: topic id}          -> live[]
+ *   glbt  topic channels  {type: tv|radio, topic: topic id} -> live[]
+ *   glbi  channels by ids {id: [channel id, ...]} -> live[]
+ *   gp    player setup    {url, headers, source, iframe} (redirect host)
  *   sl    search          {word}                  -> live[]
  *   glbr  resolve redirect{id,url,agent}          -> data (live model)
  *   glasbi all streams    {id}                    -> live
@@ -271,7 +273,7 @@
         });
     }
 
-    /* glt / glbi / sl / rl / glasbi go to live_url on the web client
+    /* glt / glbt / glbi / sl / rl / glasbi go to live_url on the web client
      * (settings.live_url - NOT smart_search_url, which serves the shows
      * search "ss"). server_url and the main host stay as fallbacks when the
      * live host doesn't answer with a sealed body at all. A sealed answer
@@ -365,8 +367,18 @@
         callLive('glt', { type: type || 'tv' }, mapTopics, cb, true);
     }
 
-    function channels(topicId, cb) {
-        callLive('glbi', { id: String(topicId) }, mapLive, cb, true);
+    /* Category channels: the web client posts glbt with {type: "tv"|"radio",
+     * topic: <topic id>} and reads live[]. glbi is only for a list of
+     * channel ids ({id: [ ... ]}); posting it a plain topic id answered
+     * HTTP 200 with an empty body. glbt first, glbi with the id as a one-item
+     * list as fallback. */
+    function channels(topicId, cb, type) {
+        var id = String(topicId);
+        var kind = (type === 'radio') ? 'radio' : 'tv';
+        callLive('glbt', { type: kind, topic: id }, mapLive, function (err, list) {
+            if (!err) { cb(null, list); return; }
+            callLive('glbi', { id: [id] }, mapLive, cb, true);
+        }, true);
     }
 
     function search(word, cb) {
@@ -424,69 +436,83 @@
     }
 
     /* resolve(channelRaw, cb) -> cb(err, {url, userAgent, headers})
-     * depth guards against a redirect loop. */
+     * depth guards against a redirect loop. The agent decides the route
+     * before the url is looked at: Drama Live's all_streams_redirect
+     * channels carry url "1" (the real stream comes from glasbi). */
     function resolve(item, cb, depth) {
         var d = depth || 0;
         if (!item || d > 4) { return cb({ kind: 'parse' }); }
         var url = item.url ? String(item.url) : '';
         var agent = item.agent ? String(item.agent) : '';
+        var id = String(item.id_live || item.id || '');
 
         /* advanced: url is a JSON blob with url + headers */
         var j = tryParseJson(url);
         if (j && j.url) {
-            url = String(j.url);
-            return finishStream({ url: url, agent: agent, headers: headersFromJson(j) }, cb);
-        }
-        /* plain url? */
-        if (looksLikeUrl(url)) {
-            if (agent === 'redirect') {
-                return redirectBase(function (err, rb) {
-                    if (err || !rb) { return finishStream({ url: url, agent: agent, headers: {} }, cb); }
-                    postTo(rb + 'glbr', { id: item.id_live || item.id || '', url: url, agent: agent }, function (e2, obj) {
-                        if (!e2 && obj && String(obj.result) === '0' && obj.data) {
-                            var nxt = obj.data;
-                            if (typeof nxt === 'string') { return cb({ kind: 'parse' }); }
-                            return resolve(nxt, cb, d + 1);
-                        }
-                        finishStream({ url: url, agent: agent, headers: {} }, cb);
-                    });
-                });
-            }
-            if (agent === 'all_streams_redirect') {
-                return liveBase(function (err, lb) {
-                    if (err) { return finishStream({ url: url, agent: agent, headers: {} }, cb); }
-                    postTo(lb + 'glasbi', { id: item.id_live || item.id || '' }, function (e2, obj) {
-                        var nxt = null;
-                        if (!e2 && obj && String(obj.result) === '0') {
-                            var arr = obj.live;
-                            if (typeof arr === 'string') { arr = tryParseJson(arr); }
-                            if (arr && arr.length) { nxt = arr[0]; }
-                        }
-                        if (nxt) { return resolve(nxt, cb, d + 1); }
-                        finishStream({ url: url, agent: agent, headers: {} }, cb);
-                    });
-                });
-            }
-            if (agent === 'double_redirect') {
-                return redirectBase(function (err, rb) {
-                    if (err || !rb) { return finishStream({ url: url, agent: agent, headers: {} }, cb); }
-                    postTo(rb + 'glbdr', { id: item.id_live || item.id || '', url: url, agent: agent, raw_data: url }, function (e2, obj) {
-                        if (!e2 && obj && String(obj.result) === '0' && obj.data) {
-                            return resolve(obj.data, cb, d + 1);
-                        }
-                        finishStream({ url: url, agent: agent, headers: {} }, cb);
-                    });
-                });
-            }
-            var hdrs = {};
-            if (looksLikeUA(agent)) { hdrs['User-Agent'] = agent; }
-            return finishStream({ url: url, agent: agent, headers: hdrs }, cb);
+            return finishStream({ url: String(j.url), agent: agent, headers: headersFromJson(j) }, cb);
         }
 
-        /* no usable url: try the backup list */
-        var bk = backupCandidates(item.backup || '');
-        if (bk.length) { return resolve(bk[0], cb, d + 1); }
-        cb({ kind: 'parse' });
+        function plain() {
+            if (!looksLikeUrl(url)) { return false; }
+            var hdrs = {};
+            if (looksLikeUA(agent)) { hdrs['User-Agent'] = agent; }
+            finishStream({ url: url, agent: agent, headers: hdrs }, cb);
+            return true;
+        }
+        function fallback() {
+            if (plain()) { return; }
+            var bk = backupCandidates(item.backup || '');
+            if (bk.length) { return resolve(bk[0], cb, d + 1); }
+            cb({ kind: 'parse' });
+        }
+
+        if (agent === 'all_streams_redirect') {
+            return liveBase(function (err, lb) {
+                if (err || !lb) { return fallback(); }
+                postTo(lb + 'glasbi', { id: id }, function (e2, obj) {
+                    var nxt = null;
+                    if (!e2 && obj && String(obj.result) === '0') {
+                        var lv = obj.live;
+                        if (typeof lv === 'string') { lv = tryParseJson(lv); }
+                        /* the live answer is one map {id_live, url, agent, ...};
+                         * an array is accepted too */
+                        if (lv && typeof lv.length === 'number') { lv = lv[0]; }
+                        if (lv && lv.url) { nxt = lv; }
+                    }
+                    if (nxt) { return resolve(nxt, cb, d + 1); }
+                    fallback();
+                });
+            });
+        }
+        if (agent === 'redirect') {
+            return redirectBase(function (err, rb) {
+                if (err || !rb) { return fallback(); }
+                postTo(rb + 'glbr', { id: id, url: url, agent: agent }, function (e2, obj) {
+                    if (!e2 && obj && String(obj.result) === '1') { return fallback(); }
+                    if (!e2 && obj && String(obj.result) === '0' && obj.data) {
+                        var nxt = obj.data;
+                        if (typeof nxt === 'string') { nxt = tryParseJson(nxt); }
+                        if (nxt && typeof nxt === 'object') { return resolve(nxt, cb, d + 1); }
+                    }
+                    fallback();
+                });
+            });
+        }
+        if (agent === 'double_redirect') {
+            return redirectBase(function (err, rb) {
+                if (err || !rb) { return fallback(); }
+                postTo(rb + 'glbdr', { id: id, url: url, agent: agent, raw_data: url }, function (e2, obj) {
+                    if (!e2 && obj && String(obj.result) === '0' && obj.data) {
+                        var nxt = obj.data;
+                        if (typeof nxt === 'string') { nxt = tryParseJson(nxt); }
+                        if (nxt && typeof nxt === 'object') { return resolve(nxt, cb, d + 1); }
+                    }
+                    fallback();
+                });
+            });
+        }
+        if (plain()) { return; }
+        fallback();
     }
 
     function finishStream(res, cb) {
