@@ -34,6 +34,11 @@
     ];
 
     var SEARCH_LIMIT = 120;
+    /* A big Drama category holds 1300+ channels and the topic list 265 rows:
+     * the whole list stays in memory and only a batch of rows is in the DOM. */
+    var CHUNK = 60;          /* channel rows added per batch */
+    var CAT_CHUNK = 80;      /* category rows added per batch */
+    var GROW_MARGIN = 8;     /* append the next batch when the ring gets this close to the end */
     var LAST_KEY = 'kora.account';
 
     var state = {
@@ -44,6 +49,10 @@
         favs: {},
         channels: [],
         channelsCat: null,
+        chShown: 0,
+        chTotal: 0,
+        catsShown: 0,
+        catsTotal: 0,
         catIndex: 0,
         favList: [],
         search: { query: '', results: [], loading: false },
@@ -80,6 +89,7 @@
     /* ---------- debug line ---------- */
 
     var dbgMain = '';
+    var dbgErr = false;
 
     function labelOf(node) {
         if (!node) { return ''; }
@@ -96,12 +106,49 @@
             var lbl = labelOf(focus.el);
             if (lbl) { text = text ? text + ' · ' + lbl : lbl; }
         }
-        if (els.dbg) { els.dbg.textContent = text; }
+        if (els.dbg) {
+            els.dbg.textContent = text;
+            els.dbg.className = dbgErr ? 'dbg err' : 'dbg';
+        }
     }
 
     function dbg(text) {
         dbgMain = text || '';
+        dbgErr = false;
         renderDbg();
+    }
+
+    function activeStatus() {
+        switch (state.screen) {
+        case 'categories': return els.catStatus;
+        case 'channels': return els.chStatus;
+        case 'fav': return els.favStatus;
+        case 'search': return els.searchStatus;
+        default: return null;
+        }
+    }
+
+    /* Any error that escaped its handler lands here: the bottom line turns
+     * red and the current screen's status says why, so the app never stops
+     * on a thrown error without a trace. */
+    function fatal(err) {
+        var msg = '';
+        try {
+            if (err && err.message) { msg = String(err.message); }
+            else if (err !== undefined && err !== null) { msg = String(err); }
+            else { msg = 'خطأ غير معروف'; }
+        } catch (e) { msg = 'خطأ'; }
+        if (msg.length > 160) { msg = msg.substring(0, 159) + '…'; }
+        var text = 'خطأ: ' + msg;
+        dbgMain = text;
+        dbgErr = true;
+        renderDbg();
+        if (state.screen === 'player') {
+            if (els.playerSub) { els.playerSub.textContent = text; }
+            return;
+        }
+        var st = activeStatus();
+        if (st && !state.overlay.open) { setStatus(st, text, true); }
     }
 
     function errText(err) {
@@ -188,6 +235,7 @@
         focus.el = focusNode(z);
         if (focus.el) {
             focus.el.className = (focus.el.className + ' focused').replace(/\s+/g, ' ').replace(/^\s+/, '');
+            loadRowLogo(focus.el);
             try {
                 focus.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             } catch (e) {
@@ -240,9 +288,9 @@
 
     /* Rebuild the zones of the current screen (lists change as data lands)
      * and keep the ring on the same node when it is still there. */
-    function syncZones() {
+    function syncZones(keepEl) {
         var fresh = buildZones();
-        var oldEl = focus.el;
+        var oldEl = keepEl || focus.el;
         focus.zones = fresh;
         if (!fresh.length) { focus.zi = 0; focus.i = 0; focus.j = 0; focus.el = null; return; }
         var found = false;
@@ -314,6 +362,7 @@
             var li = focus.i + d;
             if (li >= 0 && li < z.els.length) {
                 focus.i = li;
+                if (d > 0) { growListIfNeeded(); }
                 paintFocus();
                 return;
             }
@@ -475,168 +524,3 @@
                 lastGroup = group;
             }
             var card = el('div', 'account-card focusable');
-            card.setAttribute('data-action', 'account');
-            card.setAttribute('data-id', a.id);
-            var head = el('div', 'acc-head');
-            head.appendChild(el('span', 'acc-name', a.name));
-            if (a.id === Api.DEFAULT_ID) { head.appendChild(el('span', 'badge', 'مقترح')); }
-            if (state.account && state.account.id === a.id) { head.appendChild(el('span', 'badge on', 'الحالي')); }
-            card.appendChild(head);
-            card.appendChild(el('div', 'acc-note', a.note));
-            els.accountList.appendChild(card);
-            nodes.push(card);
-        }
-        var want = (state.account && state.account.id) || storageGet(LAST_KEY) || Api.DEFAULT_ID;
-        var start = 0;
-        for (var k = 0; k < list.length; k++) {
-            if (list[k].id === want) { start = k; }
-        }
-        setZones([{ kind: 'list', els: nodes }], 0, start, 0);
-        dbg('accounts ' + list.length);
-    }
-
-    function chooseAccount(id) {
-        var a = Api.accountById(id);
-        if (!a) { return; }
-        state.account = a;
-        state.favs = loadFavs(a.id);
-        storageSet(LAST_KEY, a.id);
-        state.channels = [];
-        state.channelsCat = null;
-        state.catIndex = 0;
-        state.search = { query: '', results: [], loading: false };
-        showScreen('categories');
-        if (els.catAccount) { els.catAccount.textContent = 'KORA IPTV · ' + a.name; }
-        clear(els.catList);
-        setStatus(els.catStatus, 'جاري الدخول…');
-        dbg('auth ' + a.id);
-        showOverlay('جاري الدخول…', null);
-        Api.auth(a, function (err, info) {
-            hideOverlay();
-            if (state.account !== a) { return; }
-            if (err) {
-                setStatus(els.catStatus, 'ما قدرناش ندخلو: ' + errText(err), true);
-                showOverlay('ما قدرناش ندخلو للحساب ' + a.name + ' — ' + errText(err), function () {
-                    hideOverlay();
-                    chooseAccount(a.id);
-                });
-                return;
-            }
-            state.auth = info;
-            dbg('auth ok ' + a.id + ' · lines ' + (info.maxConnections || '?'));
-            loadCategories(false);
-        });
-    }
-
-    /* ---------- categories ---------- */
-
-    function loadCategories(force) {
-        var c = cache();
-        if (c.categories && !force) { renderCategories(); return; }
-        setStatus(els.catStatus, 'جاري تحميل الأقسام…');
-        clear(els.catList);
-        dbg('categories loading · ' + state.account.id);
-        var acc = state.account;
-        Api.getCategories(acc, function (err, list) {
-            if (state.account !== acc) { return; }
-            if (err) {
-                dbg('categories error ' + errText(err));
-                if (state.screen === 'categories') {
-                    setStatus(els.catStatus, 'ما قدرناش نحمّلو الأقسام — ' + errText(err), true);
-                    showOverlay('ما قدرناش نحمّلو الأقسام — ' + errText(err), function () {
-                        hideOverlay();
-                        loadCategories(true);
-                    });
-                }
-                return;
-            }
-            c.categories = list;
-            if (state.screen === 'categories') { renderCategories(); }
-        });
-    }
-
-    function renderCategories() {
-        var c = cache();
-        var list = c.categories || [];
-        clear(els.catList);
-        var nodes = [];
-        for (var i = 0; i < list.length; i++) {
-            var row = el('div', 'row focusable');
-            row.setAttribute('data-action', 'category');
-            row.setAttribute('data-id', list[i].id);
-            row.setAttribute('data-name', list[i].name);
-            row.appendChild(el('span', 'name', list[i].name || ('#' + list[i].id)));
-            els.catList.appendChild(row);
-            nodes.push(row);
-        }
-        if (list.length) { setStatus(els.catStatus, list.length + ' قسم'); }
-        else { setStatus(els.catStatus, 'ما كايناش أقسام فهاد الحساب', true); }
-        setZones([
-            { kind: 'bar', els: topbarButtons('screen-categories') },
-            { kind: 'list', els: nodes }
-        ], 1, state.catIndex || 0, 0);
-        dbg('categories ' + list.length + ' · ' + state.account.id);
-    }
-
-    /* ---------- channels ---------- */
-
-    function letterOf(name) {
-        var s = String(name || '').replace(/^\s*[^|]{0,24}\|\s*/, '');
-        s = s.replace(/^\s+/, '');
-        return s ? s.charAt(0).toUpperCase() : '•';
-    }
-
-    function channelRow(ch, idx, listName) {
-        var row = el('div', 'row focusable');
-        row.setAttribute('data-action', 'channel');
-        row.setAttribute('data-index', String(idx));
-        row.setAttribute('data-list', listName);
-
-        var on = isFav(ch.id);
-        row.appendChild(el('span', on ? 'star on' : 'star', on ? '★' : '☆'));
-
-        var logo = el('span', 'logo');
-        logo.appendChild(el('span', 'logo-ph', letterOf(ch.name)));
-        if (ch.icon) {
-            var img = document.createElement('img');
-            img.className = 'logo-img';
-            img.setAttribute('alt', '');
-            img.onerror = function () { img.style.display = 'none'; };
-            img.src = ch.icon;
-            logo.appendChild(img);
-        }
-        row.appendChild(logo);
-
-        row.appendChild(el('span', 'name', ch.name || ('#' + ch.id)));
-        return row;
-    }
-
-    function openCategory(id, name) {
-        showScreen('channels');
-        state.channelsCat = { id: id, name: name };
-        state.channels = [];
-        if (els.chTitle) { els.chTitle.textContent = name || 'قنوات'; }
-        if (els.chCount) { els.chCount.textContent = ''; }
-        clear(els.chList);
-        setStatus(els.chStatus, 'جاري تحميل القنوات…');
-        dbg('category ' + name);
-        var c = cache();
-        if (Object.prototype.hasOwnProperty.call(c.catStreams, id)) {
-            state.channels = c.catStreams[id];
-            renderChannels(0);
-            return;
-        }
-        var acc = state.account;
-        Api.getStreams(acc, id, function (err, list) {
-            if (state.account !== acc) { return; }
-            if (!state.channelsCat || state.channelsCat.id !== id) { return; }
-            if (err) {
-                if (state.screen === 'channels') {
-                    setStatus(els.chStatus, 'ما قدرناش نحمّلو القنوات — ' + errText(err), true);
-                }
-                dbg('streams error ' + errText(err));
-                return;
-            }
-            c.catStreams[id] = list;
-            if (state.screen === 'channels') {
-                state.channels = list;
