@@ -273,12 +273,12 @@
         });
     }
 
-    /* glt / glbt / glbi / sl / rl / glasbi go to live_url on the web client
+    /* glt / glbt / glbi / sl / glasbi go to live_url on the web client
      * (settings.live_url - NOT smart_search_url, which serves the shows
      * search "ss"). server_url and the main host stay as fallbacks when the
      * live host doesn't answer with a sealed body at all. A sealed answer
      * with result != 0 is returned as is (no second host tried). */
-    function callLive(path, fields, parse, cb, emptyOnResult1) {
+    function callLive(path, fields, parse, cb, emptyOnResult1, timeoutMs) {
         settings(function (err, ss) {
             if (err) { return cb(err); }
             var bases = [];
@@ -314,7 +314,7 @@
                     try { out = parse(obj); } catch (e3) { out = null; }
                     if (out === null || out === undefined) { lastErr = { kind: 'parse', snippet: 'shape' }; attempt(); return; }
                     cb(null, out);
-                });
+                }, timeoutMs || 25000);
             }
             attempt();
         });
@@ -375,10 +375,11 @@
     function channels(topicId, cb, type) {
         var id = String(topicId);
         var kind = (type === 'radio') ? 'radio' : 'tv';
+        /* a big topic (1300+ channels) answers a heavy sealed body: 45 s */
         callLive('glbt', { type: kind, topic: id }, mapLive, function (err, list) {
             if (!err) { cb(null, list); return; }
-            callLive('glbi', { id: [id] }, mapLive, cb, true);
-        }, true);
+            callLive('glbi', { id: [id] }, mapLive, cb, true, 45000);
+        }, true, 45000);
     }
 
     function search(word, cb) {
