@@ -22,13 +22,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # app.js is stored as two source parts (the repo upload carries them as
+      # app.js is stored as source parts (the repo upload carries them as
       # text) and joined into the asset the APK ships.
       - name: Assemble and check web assets
         working-directory: kora-iptv-android
         run: |
           set -e
-          cat web-src/app.js.a web-src/app.js.b > app/src/main/assets/js/app.js
+          cat web-src/app.js.a web-src/app.js.b web-src/app.js.c > app/src/main/assets/js/app.js
           for f in app/src/main/assets/js/*.js; do
             node --check "$f"
           done
