@@ -22,13 +22,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # app.js is stored as source parts (the repo upload carries them as
-      # text) and joined into the asset the APK ships.
+      # The Android web sources are stored gzip+base64 under web-src/
+      # (app.js.gz.b64, dramalive.js.gz.b64, app.css.gz.b64) and decoded
+      # into the assets the APK ships. To refresh one from a source tree:
+      #   gzip -9 -n < source | base64 -w0 > kora-iptv-android/web-src/<name>.gz.b64
       - name: Assemble and check web assets
         working-directory: kora-iptv-android
         run: |
           set -e
-          cat web-src/app.js.a web-src/app.js.b web-src/app.js.c > app/src/main/assets/js/app.js
+          base64 -d web-src/app.js.gz.b64 | gzip -dc > app/src/main/assets/js/app.js
+          base64 -d web-src/dramalive.js.gz.b64 | gzip -dc > app/src/main/assets/js/dramalive.js
+          base64 -d web-src/app.css.gz.b64 | gzip -dc > app/src/main/assets/css/app.css
           for f in app/src/main/assets/js/*.js; do
             node --check "$f"
           done
