@@ -15,7 +15,7 @@
  *                         332211 (4, 2027-02-05), bigred2026 (5, 2027-02-02),
  *                         katrina2 (1, 2027-01-18), jojo2 (1, 2027-01-13),
  *                         miracle2026 (1, 2027-01-12)
- *   rahmmax.org:2052 (1)  MAX TV PRO (1, 2027-01-12) â Arabic sports/movies
+ *   rahmmax.org:2052 (1)  MAX TV PRO (1, 2027-01-12) - Arabic sports/movies
  *
  * allen2026 is the default the owner recommended (latest expiry). The panel
  * returns no AR | categories for it, bigred2026, daud, jojo2 and katrina2;
@@ -26,37 +26,39 @@
 
     var ACCOUNTS = [
         {
-            id: 'drama', name: 'Ø¯Ø±Ø§§ Drama Live', drama: true,
-            server: 'drama', serverLabel: 'Drama Live Â· FG 232425',
+            id: 'drama', name: 'دراما Drama Live', drama: true,
+            server: 'drama', serverLabel: 'Drama Live · FG 232425',
             user: '232425', pass: '',
             lines: 0, exp: '',
-            note: 'ÙÙÙØ§Øª ÙØ¯Ø±Ø§Ù Drama Live Â· ÙÙØ¯ FG 232425 Â· Ø¨Ø« Ø­Ù Ù Ø³ÙØ±ÙØ±ÙÙn        {
+            note: 'قنوات ودراما Drama Live · كود FG 232425 · بث حي من سيرفرهم'
+        },
+        {
             id: 'allen2026', name: 'allen2026',
             server: 'http://yukma.org:80', serverLabel: 'yukma.org:80',
             user: 'allen2026', pass: 'allen2026',
             lines: 2, exp: '2027-02-22',
-            note: '2 Ø¬ÙØ§Ø² Â· Ø­ØªÙ 2027-02-22 Â· Ø¨ÙØ§ Ø£ÙØ³Ø§ÙØ±Ø¨ÙØ© (Ø£ÙØ±ÙÙÙØ©/ÙÙØ¯ÙØ©/Ø¨Ø±ÙØ·Ø§ÙÙØ©/ÙØ§ØªÙÙÙØ©)'
+            note: '2 جهاز · حتى 2027-02-22 · بلا أقسام عربية (أمريكية/كندية/بريطانية/لاتينية)'
         },
         {
             id: 'bear2', name: 'bear2',
             server: 'http://yukma.org:80', serverLabel: 'yukma.org:80',
             user: 'bear2', pass: 'bear2',
             lines: 1, exp: '2027-02-15',
-            note: 'Ø¬ÙØ§Ø² ÙØ§Ø­Ø¯ Â· Ø­ØªÙ 2027-02-15 Â· ÙÙÙØ§ Ø§ÙÙÙÙØ§Øª Ø§ÙØ¹Ø±Ø¨ÙØ© ÙØ§ÙÙØ±Ø¨ÙØ©'
+            note: 'جهاز واحد · حتى 2027-02-15 · فيها القنوات العربية والمغربية'
         },
         {
             id: 'daud', name: 'daud',
             server: 'http://yukma.org:80', serverLabel: 'yukma.org:80',
             user: 'daud', pass: 'daud',
             lines: 2, exp: '2027-02-14',
-            note: '2 Ø¬ÙØ§Ø² Â· Ø­ØªÙ 2027-02-14 Â· Ø¨ÙØ§ Ø£ÙØ³Ø§ÙØ±Ø¨ÙØ©'
+            note: '2 جهاز · حتى 2027-02-14 · بلا أقسام عربية'
         },
         {
             id: '332211', name: '332211',
             server: 'http://yukma.org:80', serverLabel: 'yukma.org:80',
             user: '332211', pass: '332211',
             lines: 4, exp: '2027-02-05',
-            note: '4 Ø£Ø¬ÙØ²Ø© Â· Ø­ØªÙ 2027-02-05 Â· ÙÙÙØ§ Ø§ÙÙÙÙØ§Øª Ø§ÙØ¹Ø±Ø¨ÙØ© ÙØ§ÙÙØ±Ø¨ÙØ©'
+            note: '4 أجهزة · حتى 2027-02-05 · فيها القنوات العربية والمغربية'
         },
         {
             id: 'bigred2026', name: 'bigred2026',
