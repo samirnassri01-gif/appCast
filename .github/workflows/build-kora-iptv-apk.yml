@@ -23,8 +23,10 @@ jobs:
         uses: actions/checkout@v4
 
       # The Android web sources are stored gzip-compressed under web-src/
-      # (app.js.gz, dramalive.js.gz, app.css.gz) and unpacked into the assets
-      # the APK ships. To refresh one from a source tree:
+      # (app.js.gz, dramalive.js.gz, app.css.gz, fabor.js.gz) and unpacked into
+      # the assets the APK ships; patch-kora-iptv.py then applies the 23 Dec
+      # changes to app.js / api.js / index.html. To refresh one from a source
+      # tree:
       #   gzip -9 -n -c source > kora-iptv-android/web-src/<name>.gz
       - name: Assemble and check web assets
         working-directory: kora-iptv-android
@@ -36,6 +38,8 @@ jobs:
           unpack web-src/app.js.gz > app/src/main/assets/js/app.js
           unpack web-src/dramalive.js.gz > app/src/main/assets/js/dramalive.js
           unpack web-src/app.css.gz > app/src/main/assets/css/app.css
+          unpack web-src/fabor.js.gz > app/src/main/assets/js/fabor.js
+          python3 web-src/patch-kora-iptv.py
           for f in app/src/main/assets/js/*.js; do
             node --check "$f"
           done
