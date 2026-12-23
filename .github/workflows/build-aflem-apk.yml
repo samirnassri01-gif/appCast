@@ -37,6 +37,16 @@ jobs:
           unpack web-src/shows.js.gz > app/src/main/assets/js/shows.js
           unpack web-src/api.js.gz > app/src/main/assets/js/api.js
           unpack web-src/app.css.gz > app/src/main/assets/css/app.css
+          # The Android shell (MainActivity.kt) and the Android player.js are
+          # the same files as kora-iptv-android's, with the package renamed and
+          # the app global (AflemApp) in place of KoraApp.
+          mkdir -p app/src/main/java/com/aflem/tv
+          sed -e 's/package com.kora.iptv/package com.aflem.tv/' \
+              -e 's/KoraApp/AflemApp/g' \
+              ../kora-iptv-android/app/src/main/java/com/kora/iptv/MainActivity.kt \
+              > app/src/main/java/com/aflem/tv/MainActivity.kt
+          cp ../kora-iptv-android/app/src/main/assets/js/player.js app/src/main/assets/js/player.js
+          cp ../kora-iptv-android/app/src/main/assets/js/dramalive-aes.js app/src/main/assets/js/dramalive-aes.js
           for f in app/src/main/assets/js/*.js; do
             node --check "$f"
           done
