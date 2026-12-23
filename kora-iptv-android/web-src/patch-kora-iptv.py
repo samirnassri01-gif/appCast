@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# 23 Dec changes (fabor TV + Alwan 2 error hint) applied to the Android assets
-# unpacked from web-src. Fails the build when an anchor is not found.
+# 23 Dec changes (fabor TV + Alwan 2 error hint, 17:56 fabor embed) applied to the
+# Android assets unpacked from web-src. Fails the build when an anchor is not found.
 import io, sys
 
 def load(p): return io.open(p, encoding='utf-8').read()
@@ -12,17 +12,22 @@ def rep(s, old, new, name):
         sys.exit(1)
     return s.replace(old, new)
 
-FABOR_BRANCH = """        if (state.account && state.account.fabor) {
+FABOR_BRANCH = """        try { if (global.FaborApi && global.FaborApi.hideEmbed) { global.FaborApi.hideEmbed(); } } catch (eEmb) {}
+        if (state.account && state.account.fabor) {
             var F = global.FaborApi;
             if (!F) { playerFailed(); return; }
             if (els.playerSub) { els.playerSub.textContent = 'جاري تحضير البث…'; }
             dbg('fabor resolve ' + (ch.name || ch.id));
             F.resolve(ch.id, function (err, res) {
                 if (state.screen !== 'player') { return; }
-                if (err || !res || !res.url) {
-                    /* the reason (HTTP status, «Match ended» page, missing
-                     * playerv5…) goes on the red line, and the hint stays */
+                if (err || !res || (!res.url && !res.embed)) {
                     fatal((err && err.message) ? String(err.message) : 'فابور: ما لقيناش رابط البث');
+                    return;
+                }
+                if (res.embed) {
+                    dbg('fabor embed');
+                    if (els.playerSub) { els.playerSub.textContent = 'فابور TV'; }
+                    F.showEmbed(res.embed);
                     return;
                 }
                 var fmt = /\\.ts(\\?|$)/i.test(res.url) ? 'ts' : 'm3u8';
@@ -96,6 +101,8 @@ s = rep(s, "        }\n        return pre + 'خطأ';\n    }\n\n    /* ---------
         "        }\n        if (err.message) { return pre + String(err.message); }\n        return pre + 'خطأ';\n    }\n\n    /* ---------- storage & per-account data ---------- */", 'errtext')
 s = rep(s, "    function startChannelPlayback(ch) {\n        if (state.account && state.account.drama) {",
         "    function startChannelPlayback(ch) {\n" + FABOR_BRANCH + "        if (state.account && state.account.drama) {", 'fabor-branch')
+s = rep(s, "    function leavePlayerUi() {\n        hidePlayerHint();\n        bodyClass('playing', false);\n    }",
+        "    function leavePlayerUi() {\n        try { if (global.FaborApi && global.FaborApi.hideEmbed) { global.FaborApi.hideEmbed(); } } catch (eEmb2) {}\n        hidePlayerHint();\n        bodyClass('playing', false);\n    }", 'leave-embed')
 s = rep(s, "                D.resolve(raw, function (err, res) {\n                    if (state.screen !== 'player') { return; }\n                    if (err || !res || !res.url) { playerFailed(); return; }\n",
         "                D.resolve(raw, function (err, res) {\n                    if (state.screen !== 'player') { return; }\n" + DRAMA_ERR, 'drama-err')
 save(p, s)
