@@ -138,7 +138,7 @@ patch(
                 val p = exo ?: return@runOnUiThread
                 if (p.isPlaying) p.pause() else p.play()
             }
-        }''' ,
+        }''',
     '''        @JavascriptInterface
         fun toggle() {
             runOnUiThread {
@@ -161,7 +161,7 @@ patch(
                 p.seekTo(t)
                 debugLine.text = "seek " + (if (deltaMs < 0) "-" else "+") + (Math.abs(deltaMs) / 1000) + "s"
             }
-        }''' ,
+        }''',
 )
 
 print('patch-an3rb-nr: ok')
