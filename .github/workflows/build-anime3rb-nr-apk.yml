@@ -1,0 +1,117 @@
+name: Build Anime3rb NR APK
+
+# Builds only kora-anime3rb-nr-android/ (nested project, own Gradle build) and
+# publishes the debug APK as a release, tag an3rb-nr-apk-<run_number>,
+# asset anime3rb-nr-debug.apk plus its sha256.
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'kora-anime3rb-nr-android/**'
+      - '.github/workflows/build-anime3rb-nr-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The app sources are the TV app's. js/anime3rb.js and js/api.js live
+      # gzipped in this folder's web-src/; app.js and app.css are Movizland's
+      # (kora-movizland-android/web-src) — app.js is verified by sha256 and
+      # turned into this app's by web-src/patch-an3rb-nr.py, which also adds
+      # the seek bridge to the shared Android shell and player.
+      - name: Assemble and check web assets
+        working-directory: kora-anime3rb-nr-android
+        run: |
+          set -e
+          mkdir -p app/src/main/assets/js app/src/main/assets/css app/src/main/java/com/anime3rb/nr app/src/main/res/drawable
+          unpack() {
+            if gzip -t "$1" 2>/dev/null; then gzip -dc "$1"; else base64 -d "$1" | gzip -dc; fi
+          }
+          unpack web-src/api.js.gz > app/src/main/assets/js/api.js
+          unpack web-src/anime3rb.js.gz > app/src/main/assets/js/anime3rb.js
+          unpack ../kora-movizland-android/web-src/app.js.gz > app/src/main/assets/js/app.js
+          unpack ../kora-movizland-android/web-src/app.css.gz > app/src/main/assets/css/app.css
+          test "$(sha256sum app/src/main/assets/js/app.js | cut -d' ' -f1)" = "0c2cf5292de9f7d0e2d0065148dfa9271c14ce24800345b5c1a0ceb98c27f51a"
+          cp ../kora-movizland-android/app/src/main/res/drawable/ic_launcher.png app/src/main/res/drawable/ic_launcher.png
+          # The Android shell (MainActivity.kt) and the Android player.js /
+          # touch.js are kora-iptv-android's, with the package renamed and the
+          # app global (AflemApp — the name app.js exposes) left as it is.
+          sed -e 's/package com.kora.iptv/package com.anime3rb.nr/' \
+              -e 's/KoraApp/AflemApp/g' \
+              ../kora-iptv-android/app/src/main/java/com/kora/iptv/MainActivity.kt \
+              > app/src/main/java/com/anime3rb/nr/MainActivity.kt
+          cp ../kora-iptv-android/app/src/main/assets/js/player.js app/src/main/assets/js/player.js
+          cp ../kora-iptv-android/app/src/main/assets/js/touch.js app/src/main/assets/js/touch.js
+          python3 web-src/patch-an3rb-nr.py
+          for f in app/src/main/assets/js/*.js; do
+            node --check "$f"
+          done
+          test -f app/src/main/assets/index.html
+          test -f app/src/main/assets/css/app.css
+          echo "FILES: $(find app/src/main/assets -type f | wc -l)"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+          log-accepted-android-sdk-licenses: false
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build debug APK
+        run: gradle -p kora-anime3rb-nr-android :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: cp kora-anime3rb-nr-android/app/build/outputs/apk/debug/app-debug.apk anime3rb-nr-debug.apk
+
+      - name: APK sha256 gate
+        run: |
+          sha256sum anime3rb-nr-debug.apk > anime3rb-nr-debug.apk.sha256
+          cat anime3rb-nr-debug.apk.sha256
+          sha256sum -c anime3rb-nr-debug.apk.sha256
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: anime3rb-nr-debug-apk
+          path: |
+            anime3rb-nr-debug.apk
+            anime3rb-nr-debug.apk.sha256
+          if-no-files-found: error
+
+      - name: Release notes
+        run: |
+          {
+            echo 'أنمي 3رب (Anime3rb NR) for Android - debug APK, built from this commit.'
+            echo ''
+            echo '```'
+            cat anime3rb-nr-debug.apk.sha256
+            echo '```'
+          } > release-body.md
+
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: an3rb-nr-apk-${{ github.run_number }}
+          name: Anime3rb NR APK ${{ github.run_number }}
+          body_path: release-body.md
+          files: |
+            anime3rb-nr-debug.apk
+            anime3rb-nr-debug.apk.sha256
