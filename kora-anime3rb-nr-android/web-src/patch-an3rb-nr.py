@@ -78,6 +78,41 @@ def patch_app():
         "if (els.playerSub) { els.playerSub.textContent = 'مشغّل الموقع'; }")
     rep("if (els.playerSub) { els.playerSub.textContent = 'سيرفر ' + (i + 1) + '/' + mirrors.length + ' · ' + kind; }",
         "if (els.playerSub) { els.playerSub.textContent = 'رابط ' + (i + 1) + '/' + mirrors.length + ' · ' + kind; }")
+    rep("""        dbg('auth ' + a.id);
+        showOverlay('جاري الدخول…', null);
+        Api.auth(a, function (err, info) {""",
+        """        dbg('auth ' + a.id);
+        showOverlay('جاري الدخول…', null);
+        var warmApi = global.ShowsApi;
+        if (warmApi && warmApi.setProgress) {
+            warmApi.setProgress(function (stage, text) {
+                if (!state.overlay.open || state.overlay.retry) { return; }
+                if (!els.overlayText) { return; }
+                if (stage === 'warm') { els.overlayText.textContent = text || 'جاري فتح الموقع…'; }
+                else { els.overlayText.textContent = 'جاري الدخول…'; }
+            });
+        }
+        Api.auth(a, function (err, info) {""")
+    rep("""            if (err) {
+                showOverlay('ما قدرناش ندخلو للمصدر ' + a.name + ' — ' + errText(err), function () {""",
+        """            if (err) {
+                dbg('auth error ' + errText(err) + (err.diag ? ' · ' + err.diag : ''));
+                showOverlay('ما قدرناش ندخلو للمصدر ' + a.name + ' — ' + errText(err), function () {""")
+    rep("                dbg('categories error ' + errText(err));",
+        "                dbg('categories error ' + errText(err) + (err && err.diag ? ' · ' + err.diag : ''));")
+    rep("""        showAccounts();
+    }
+
+    if (document.readyState === 'loading') {""",
+        """        showAccounts();
+        /* warm the site's Cloudflare clearance in a hidden frame while the
+         * source screen is up (anime3rb.js warm-up) */
+        if (global.ShowsApi && global.ShowsApi.warmup) {
+            try { global.ShowsApi.warmup(function () {}); } catch (ew) { /* ignore */ }
+        }
+    }
+
+    if (document.readyState === 'loading') {""")
     s = s.replace('موفيزلاند', 'أنمي 3رب')
     p.write_text(s, encoding='utf-8')
 
