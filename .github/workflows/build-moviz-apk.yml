@@ -47,6 +47,9 @@ jobs:
               > app/src/main/java/com/movizland/tv/MainActivity.kt
           cp ../kora-iptv-android/app/src/main/assets/js/player.js app/src/main/assets/js/player.js
           cp ../kora-iptv-android/app/src/main/assets/js/touch.js app/src/main/assets/js/touch.js
+          # 25 Dec: seek +/-10 s on LEFT/RIGHT, OK pause hint line, hud-hint
+          # element and the AndroidPlayer.seekBy bridge.
+          python3 web-src/patch-moviz.py
           for f in app/src/main/assets/js/*.js; do
             node --check "$f"
           done
