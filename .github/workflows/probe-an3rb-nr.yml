@@ -1,0 +1,18 @@
+name: probe-an3rb-nr
+on:
+  push:
+    paths:
+      - 'pally-probe-an3rb/**'
+      - '.github/workflows/probe-an3rb-nr.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node pally-probe-an3rb/probe.mjs
