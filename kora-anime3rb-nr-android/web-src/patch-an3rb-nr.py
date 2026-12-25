@@ -43,7 +43,7 @@ def patch_app():
         s = s.replace(old, new)
 
     rep("        var pre = err.shows ? 'موفيزلاند: ' : '';",
-        "        var pre = err.shows ? 'أنمي 3رب: ' : '';\n        if (err.kind === 'blocked') { return pre + 'الموقع حجب الطلب (Cloudflare) — جرب مرة أخرى'; }\n        if (err.kind === 'noserver') { return pre + 'ما لقيناش مشغل فهاد الحلقة'; }")
+        "        var pre = err.shows ? 'أنمي 3رب: ' : '';\n        if (err.kind === 'blocked') { return pre + 'الموقع حجب مؤقتا (Cloudflare) — جرب بعد شوية'; }\n        if (err.kind === 'noserver') { return pre + 'ما لقيناش مشغل فهاد الحلقة'; }")
     rep("""    function itemSub(item) {
         var bits = [];
         if (item.kind === 'series') { bits.push('مسلسل'); }""",
@@ -138,7 +138,7 @@ patch(
                 val p = exo ?: return@runOnUiThread
                 if (p.isPlaying) p.pause() else p.play()
             }
-        }''',
+        }''' ,
     '''        @JavascriptInterface
         fun toggle() {
             runOnUiThread {
@@ -161,7 +161,7 @@ patch(
                 p.seekTo(t)
                 debugLine.text = "seek " + (if (deltaMs < 0) "-" else "+") + (Math.abs(deltaMs) / 1000) + "s"
             }
-        }''',
+        }''' ,
 )
 
 print('patch-an3rb-nr: ok')
