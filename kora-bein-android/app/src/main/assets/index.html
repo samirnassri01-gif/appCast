@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>بين سبورت</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+    <!-- One small line at the bottom: what happened last and where the ring
+         is, so a photo of the TV says where it stopped. -->
+    <div id="dbg" class="dbg"></div>
+
+    <!-- 1. Account: one card, the single Xtream account the app is built on. -->
+    <section id="screen-accounts" class="screen active">
+        <header class="topbar">
+            <div class="brand"><span class="brand-dot"></span> بين سبورت</div>
+            <div class="topbar-sub">beIN SPORTS · بث مباشر</div>
+        </header>
+        <div class="accounts-wrap">
+            <div class="accounts-title">الحساب</div>
+            <div id="account-list" class="account-list"></div>
+            <div class="hint">OK يدخل · رجوع يخرج من التطبيق</div>
+        </div>
+    </section>
+
+    <!-- 2. Categories: beIN categories first, then the rest. -->
+    <section id="screen-categories" class="screen">
+        <header class="topbar">
+            <div class="brand"><span class="brand-dot"></span> <span id="cat-account">بين سبورت</span></div>
+            <div class="topbar-actions">
+                <button class="btn focusable" data-action="open-search">بحث</button>
+                <button class="btn focusable" data-action="open-fav">المفضلة</button>
+                <button class="btn focusable" data-action="open-accounts">الحساب</button>
+            </div>
+        </header>
+        <div id="cat-status" class="status"></div>
+        <div id="cat-list" class="vlist"></div>
+    </section>
+
+    <!-- 3. Channels: one category; OK plays, right arrow toggles favourite. -->
+    <section id="screen-channels" class="screen">
+        <header class="topbar">
+            <div class="brand" id="ch-title">…</div>
+            <div class="topbar-actions">
+                <button class="btn focusable" data-action="back">رجوع</button>
+                <span id="ch-count" class="chip"></span>
+            </div>
+        </header>
+        <div id="ch-status" class="status"></div>
+        <div id="ch-list" class="vlist"></div>
+        <div class="hint">OK تشغيل · ▶ المفضلة · رجوع للأقسام</div>
+    </section>
+
+    <!-- 4. Favourites: saved channels. -->
+    <section id="screen-fav" class="screen">
+        <header class="topbar">
+            <div class="brand">المفضلة</div>
+            <div class="topbar-actions">
+                <button class="btn focusable" data-action="back">رجوع</button>
+                <span id="fav-count" class="chip"></span>
+            </div>
+        </header>
+        <div id="fav-status" class="status"></div>
+        <div id="fav-list" class="vlist"></div>
+        <div class="hint">OK تشغيل · ▶ حذف من المفضلة · رجوع للأقسام</div>
+    </section>
+
+    <!-- 5. Search: on-screen keyboard (A-Z, 0-9) and the results list. -->
+    <section id="screen-search" class="screen">
+        <header class="topbar">
+            <div class="brand">بحث</div>
+            <div class="topbar-actions">
+                <button class="btn focusable" data-action="back">رجوع</button>
+                <button class="btn primary focusable" data-action="search-run">بحث</button>
+                <button class="btn focusable" data-action="search-clear">مسح</button>
+            </div>
+        </header>
+        <div id="search-echo" class="search-echo"></div>
+        <div id="kb" class="keyboard"></div>
+        <div id="search-status" class="status"></div>
+        <div id="search-results" class="vlist"></div>
+    </section>
+
+    <!-- 6. Player: avplay for m3u8/ts, html5 video as the fallback. While
+         something plays the page is blank except the on-screen control bar
+         (any key opens it: prev / -1 min / -10 s / play / +10 s / +1 min /
+         next). -->
+    <section id="screen-player" class="screen player">
+        <div id="player-stage" class="player-stage"></div>
+        <div class="player-hud">
+            <div id="player-title" class="player-title"></div>
+            <div id="player-sub" class="player-sub"></div>
+            <div id="hud-hint" class="hud-hint"></div>
+        </div>
+        <div class="hint player-hint">أي زر يظهر أزرار التحكم · ◀▶ اختيار الزر · OK تفعيله · رجوع يخفي الأزرار ثم يخرج للائحة</div>
+    </section>
+
+    <!-- Loading / error overlay. Its button is the only focus while open. -->
+    <div id="overlay" class="overlay">
+        <div class="overlay-box">
+            <div id="overlay-text" class="overlay-text"></div>
+            <button id="overlay-btn" class="btn primary focusable">جرب مرة أخرى</button>
+        </div>
+    </div>
+</div>
+<script src="js/api.js"></script>
+<script src="js/player.js"></script>
+<script src="js/app.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/touch-extra.js"></script>
+</body>
+</html>
