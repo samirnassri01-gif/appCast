@@ -38,7 +38,11 @@ jobs:
           unpack web-src/app.js.gz > app/src/main/assets/js/app.js
           unpack web-src/dramalive.js.gz > app/src/main/assets/js/dramalive.js
           unpack web-src/app.css.gz > app/src/main/assets/css/app.css
-          unpack web-src/fabor.js.gz > app/src/main/assets/js/fabor.js
+          if [ -f web-src/fabor.js ]; then
+            cp web-src/fabor.js app/src/main/assets/js/fabor.js
+          else
+            unpack web-src/fabor.js.gz > app/src/main/assets/js/fabor.js
+          fi
           python3 web-src/patch-kora-iptv.py
           for f in app/src/main/assets/js/*.js; do
             node --check "$f"
@@ -103,3 +107,4 @@ jobs:
           files: |
             kora-iptv-debug.apk
             kora-iptv-debug.apk.sha256
+

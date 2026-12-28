@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-# 23 Dec changes (fabor TV + Alwan 2 error hint, 17:56 fabor embed) applied to the
-# Android assets unpacked from web-src. Fails the build when an anchor is not found.
+# 23 Dec changes (fabor TV + Alwan 2 error hint, 17:56 fabor embed) and the
+# 28 Dec fabor app-player fix applied to the Android assets unpacked from
+# web-src. Fails the build when an anchor is not found.
 import io, sys
 
 def load(p): return io.open(p, encoding='utf-8').read()
@@ -20,6 +21,12 @@ FABOR_BRANCH = """        try { if (global.FaborApi && global.FaborApi.hideEmbed
             dbg('fabor resolve ' + (ch.name || ch.id));
             F.resolve(ch.id, function (err, res) {
                 if (state.screen !== 'player') { return; }
+                if (err && err.kind === 'soon') {
+                    dbg(String(err.message || ''));
+                    if (els.playerSub) { els.playerSub.textContent = String(err.message || ''); }
+                    showPlayerHint(0);
+                    return;
+                }
                 if (err || !res || (!res.url && !res.embed)) {
                     fatal((err && err.message) ? String(err.message) : 'فابور: ما لقيناش رابط البث');
                     return;
@@ -37,7 +44,7 @@ FABOR_BRANCH = """        try { if (global.FaborApi && global.FaborApi.hideEmbed
                     { tier: 'avplay', url: res.url, format: fmt, userAgent: res.userAgent || '', headers: res.headers || {} },
                     { tier: 'html5', url: res.url, format: fmt, headers: res.headers || {} }
                 ], playerFailed);
-            });
+            }, ch.raw ? { status: ch.raw.status, time: ch.raw.time } : null);
             return;
         }
 """
