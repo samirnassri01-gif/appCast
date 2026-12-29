@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "appVersion": "1.1.0",
+  "notice": "",
+  "accounts": [
+    {
+      "id": "bein",
+      "name": "بين سبورت",
+      "server": "http://naa8.xyz",
+      "servers": ["http://naa8.xyz", "http://100main.cc"],
+      "streamHosts": ["http://naa8.xyz", "http://100main.cc"],
+      "user": "5QEC9W5",
+      "pass": "UHUSDUH",
+      "exp": "2027-05-17",
+      "note": "حساب رئيسي ڀ 302 قناة beIN"
+    }
+  ]
+}
