@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "appVersion": "1.1.0",
+  "notice": "",
+  "updated": "2026-12-29",
+  "api": {
+    "site": "https://anime3rb.com",
+    "base": "https://api.anime3rb.app/api/v1",
+    "animeify_base": "https://animeify.net/animeify/apis_v4/",
+    "animeify_token": "8cnY80AZSbUCmR26Vku1VUUY4",
+    "ani_api_base": "https://ani-api-beige.vercel.app"
+  }
+}
