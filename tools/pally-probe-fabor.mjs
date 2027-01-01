@@ -1,4 +1,4 @@
-// pally probe 5: fabor match page spoof + wrapper page
+// pally probe 6
 const UA = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.5) AppleWebKit/537.36 (KHTML, like Gecko) Version/5.5 TV Safari/537.36';
 async function grab(url, headers = {}, method = 'GET', body = null) {
   try {
@@ -8,55 +8,60 @@ async function grab(url, headers = {}, method = 'GET', body = null) {
     return { status: r.status, loc: r.headers.get('location'), text: t, h };
   } catch (e) { return { status: 0, err: String(e), text: '', h: {} }; }
 }
-const cut = (s, n = 220) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + ' …[' + s.length + ']' : s; };
+const cut = (s, n = 260) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + ' …[' + s.length + ']' : s; };
+function ctx(text, kw, max = 4, w = 160) {
+  const out = []; let i = -1;
+  while ((i = text.indexOf(kw, i + 1)) !== -1 && out.length < max) out.push(cut(text.slice(Math.max(0, i - w), i + w).replace(/\s+/g, ' '), w * 2));
+  return out;
+}
 
 (async () => {
-  // match page
-  const sch = await grab('https://fabor-tv.vip/wp-json/albasportapi/v1/matches?date=20270101', { 'User-Agent': UA });
-  const list = JSON.parse(sch.text).matches || [];
-  const live = list.find(m => m.event_status === 'live') || list[list.length - 1];
-  const pageUrl = live.match_url;
-  console.log('PAGE', pageUrl);
-  const pg = await grab(pageUrl, { 'User-Agent': UA });
-  console.log('PAGE status', pg.status, 'len', pg.text.length);
-  const scripts = [...pg.text.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)].map(x => x[1]);
-  console.log('PAGE scripts', JSON.stringify(scripts));
-  for (const kw of ['spoof', 'data-spoof', 'kora-live', 'playerv', 'watch-btn', 'data-match', 'data-watch', 'ajaxurl', 'admin-ajax', 'albasportapi', 'base64', 'iframe']) {
-    const idxs = []; let i = -1; while ((i = pg.text.indexOf(kw, i + 1)) !== -1 && idxs.length < 4) idxs.push(i);
-    console.log('PAGE kw', kw, 'hits', idxs.length);
-    for (const ix of idxs) console.log('   ', cut(pg.text.slice(Math.max(0, ix - 150), ix + 250).replace(/\s+/g, ' '), 420));
-  }
-  // data-spoof attributes
-  const sp = [...pg.text.matchAll(/data-spoof[^=]*=["']([^"']+)["']/g)].map(x => x[0]);
-  console.log('SPOOF ATTRS', JSON.stringify(sp.map(x => cut(x, 200))));
-  // inline scripts mentioning spoof
-  const inl = [...pg.text.matchAll(/<script(?![^>]*\bsrc\b)[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(s => /spoof|resolve|watch/i.test(s));
-  for (const s of inl.slice(0, 6)) console.log('INLINE', cut(s.replace(/\s+/g, ' '), 1500));
+  const id = '4741916';
+  const PH = 'https://912acsss8af382.siiir.online';
+  const KEY = '298a5fb08863d3e7ec37e2ded1df0ee3';
 
-  // test spoof-resolve with guesses
-  const base = 'https://fabor-tv.vip/wp-json/albasportapi/v1/spoof-resolve';
-  for (const q of ['?match_id=' + live.match_id, '?id=' + live.match_id, '?m=' + live.match_id, '?match=' + live.match_id]) {
-    const r = await grab(base + q, { 'User-Agent': UA, Referer: pageUrl, 'X-Requested-With': 'XMLHttpRequest' });
-    console.log('SPOOF', q, '->', r.status, cut(r.text.replace(/\s+/g, ' '), 300));
+  // 1) /kt query variants
+  for (const q of ['?key=' + KEY, '?match=' + id + '&key=' + KEY, '?m=' + id, '?k=' + KEY, '?raw=1', '?app=1']) {
+    const r = await grab(PH + '/kt' + q, { 'User-Agent': UA });
+    console.log('KTQ', q.slice(0, 50), '->', r.status, cut(r.text, 80));
   }
 
-  // wrapper page structure
-  const w = await grab('https://n2.sirtv.info/hard/2908c7d4425d87350.html?match=' + live.match_id, { 'User-Agent': UA });
-  console.log('WRAP', w.status, w.text.length);
-  const wscripts = [...w.text.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)].map(x => x[1]);
-  console.log('WRAP scripts', JSON.stringify(wscripts.map(s => cut(s, 160))));
-  for (const kw of ['__playerSrc', 'tabsConfig', '/kt', 'playerv5', 'm3u8', 'iframe', 'app=1']) {
-    const idxs = []; let i = -1; while ((i = w.text.indexOf(kw, i + 1)) !== -1 && idxs.length < 3) idxs.push(i);
-    console.log('WRAP kw', kw, 'hits', idxs.length);
-    for (const ix of idxs) console.log('   ', cut(w.text.slice(Math.max(0, ix - 120), ix + 200).replace(/\s+/g, ' '), 320));
+  // 2) wrapper TV mode
+  const w = await grab('https://n2.sirtv.info/hard/2908c7d4425d87350.html?match=' + id, { 'User-Agent': UA });
+  const wt = w.text;
+  console.log('WRAP len', wt.length);
+  // extract the big inline scripts
+  const inl = [...wt.matchAll(/<script(?![^>]*\bsrc\b)[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]);
+  for (let i = 0; i < inl.length; i++) {
+    const s = inl[i];
+    console.log('INLINE#' + i, 'len', s.length, 'isTV', s.indexOf('is-tv'), 'player', s.indexOf('player'), 'stream', s.indexOf('stream'), 'hls', s.indexOf('hls'), 'mp4', s.indexOf('.mp4'));
+    for (const kw of ['is-tv', 'isTV', 'SmartTV', 'stream', 'hls', '.mp4', 'video']) {
+      const c = ctx(s, kw, 2, 140);
+      for (const line of c) console.log('   [' + kw + ']', line);
+    }
   }
-  const wInline = [...w.text.matchAll(/<script(?![^>]*\bsrc\b)[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]);
-  console.log('WRAP inline count', wInline.length, 'lens', JSON.stringify(wInline.map(s => s.length)));
-  for (const s of wInline) if (s.length < 4000) console.log('WINLINE', cut(s.replace(/\s+/g, ' '), 800));
+  // styles / css classes for is-tv
+  for (const kw of ['is-tv']) {
+    for (const line of ctx(wt, kw, 6, 200)) console.log('WRAP is-tv ctx', line);
+  }
 
-  // alternate player pages
-  for (const nm of ['playerv.php', 'playerv2.php', 'playerv3.php', 'playerv4.php', 'playerv6.php', 'player.php', 'playerv5old.php', 'playervv4.php', 'app.php']) {
-    const r = await grab('https://912acsss8af382.siiir.online/' + nm + '?match=' + live.match_id + '&key=298a5fb08863d3e7ec37e2ded1df0ee3', { 'User-Agent': UA });
-    console.log('ALT', nm, '->', r.status, 'len', r.text.length, 'opt', (r.text.match(/\?\./g) || []).length, cut(r.text.replace(/\s+/g, ' '), 80));
+  // 3) api.korafor.live
+  for (const u of ['https://api.korafor.live/', 'https://api.korafor.live/game/' + id, 'https://api.korafor.live/stats/' + id]) {
+    const r = await grab(u, { 'User-Agent': UA });
+    console.log('KFOR', u, '->', r.status, cut(r.text.replace(/\s+/g, ' '), 300));
+  }
+
+  // 4) site JS: ajax actions & server endpoints
+  const js = await grab('https://fabor-tv.vip/wp-content/themes/karim-shoot-pro-2025_3_3/public/js/AlbaYallaShoot.js?ver=1.4.3', { 'User-Agent': UA });
+  console.log('SITEJS', js.status, js.text.length);
+  for (const kw of ['action', 'admin-ajax', 'server', 'iframe', 'kora-live', 'playerv', 'spoof', 'match_id', 'ajax']) {
+    for (const line of ctx(js.text, kw, 3, 130)) console.log('  SITEJS[' + kw + ']', line);
+  }
+  const actions = [...new Set([...js.text.matchAll(/action['"]?\s*[:=]\s*['"]([a-z0-9_]+)['"]/gi)].map(m => m[1]))];
+  console.log('SITEJS actions', JSON.stringify(actions));
+  // try common asp server ajax
+  for (const act of actions.slice(0, 6)) {
+    const r = await grab('https://fabor-tv.vip/wp-admin/admin-ajax.php?action=' + act + '&match_id=' + id + '&id=' + id, { 'User-Agent': UA, Referer: 'https://fabor-tv.vip/' });
+    console.log('AJAX', act, '->', r.status, cut(r.text.replace(/\s+/g, ' '), 300));
   }
 })();
