@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "appVersion": "1.0.0",
+  "updated": "2027-01-01",
+  "notice": "",
+  "defaultId": "fabor",
+  "sites": [
+    {
+      "id": "fabor",
+      "name": "فابور TV",
+      "adapter": "fabor",
+      "base": "https://fabor-tv.vip",
+      "bases": ["https://fabor-tv.vip", "https://fabor-tv.to"],
+      "serverLabel": "فابور تيفي · سير تيفي · فابور TV",
+      "note": "مباريات اليوم من فابور تيفي / سير تيفي · بلا حساب · البث من بلاير الموقع",
+      "enabled": true
+    },
+    {
+      "id": "kora-live",
+      "name": "كورة لايف",
+      "adapter": "wp",
+      "base": "https://sporttvlive.net",
+      "api": "/wp-json/klv/v1/matches",
+      "serverLabel": "sporttvlive.net (darkoora.com)",
+      "note": "مباريات اليوم · مباشر + نتائج · رابط المشاهدة ديال الموقع إلا وصل",
+      "enabled": true
+    },
+    {
+      "id": "kora-online",
+      "name": "كورة أون لاين",
+      "adapter": "wp",
+      "base": "https://xonline.online",
+      "api": "/wp-json/kol/v1/matches",
+      "serverLabel": "xonline.online",
+      "note": "مباريات اليوم · مباشر + نتائج · رابط المشاهدة ديال الموقع إلا وصل",
+      "enabled": true
+    },
+    {
+      "id": "yalla-live",
+      "name": "يلا لايف",
+      "adapter": "wp",
+      "base": "https://livefootballscores.live",
+      "api": "/wp-json/ylv/v1/matches",
+      "serverLabel": "livefootballscores.live",
+      "note": "مباريات اليوم · مباشر + نتائج · رابط المشاهدة ديال الموقع إلا وصل",
+      "enabled": true
+    },
+    {
+      "id": "yalla-koora",
+      "name": "يلا كورة",
+      "adapter": "yktv",
+      "base": "https://www.yallakoora.tv",
+      "serverLabel": "yallakoora.tv",
+      "note": "جدول مباريات اليوم · رابط المشاهدة فبطاقة المباراة (sami-hd)",
+      "enabled": true
+    },
+    {
+      "id": "yalla-shoot",
+      "name": "يلا شوت",
+      "adapter": "yst",
+      "base": "https://yala-shot-tv.live",
+      "serverLabel": "yala-shot-tv.live",
+      "note": "جدول مباريات اليوم · صفحة المباراة عند الموقع",
+      "enabled": true
+    },
+    {
+      "id": "yalla-score",
+      "name": "يلا سكور",
+      "adapter": "yscore",
+      "base": "https://yalla-score.com",
+      "serverLabel": "yalla-score.com",
+      "note": "مباريات اليوم + النتائج الحية · صفحة المباراة",
+      "enabled": true
+    }
+  ]
+}
