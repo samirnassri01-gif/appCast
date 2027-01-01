@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: node tools/pally-probe-match7.mjs
+      - run: node tools/pally-probe-match8.mjs
