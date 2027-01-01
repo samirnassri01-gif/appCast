@@ -1,121 +1,128 @@
-// pally probe: fabor chain 2027-01-01
+// pally probe 2: fabor player page internals + signed flow
 const UA = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.5) AppleWebKit/537.36 (KHTML, like Gecko) Version/5.5 TV Safari/537.36';
-const TIZEN = UA;
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+import crypto from 'node:crypto';
 
-async function grab(url, headers = {}, method = 'GET') {
+async function grab(url, headers = {}) {
   try {
-    const r = await fetch(url, { redirect: 'manual', headers, method });
+    const r = await fetch(url, { redirect: 'manual', headers });
     const t = await r.text();
-    const h = {};
-    for (const [k, v] of r.headers) h[k] = v;
+    const h = {}; for (const [k, v] of r.headers) h[k] = v;
     return { status: r.status, loc: r.headers.get('location'), text: t, h };
   } catch (e) { return { status: 0, err: String(e), text: '' }; }
 }
-
-function cut(s, n = 600) { s = String(s || ''); return s.length > n ? s.slice(0, n) + ' …[' + s.length + ']' : s; }
+const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
+const cut = (s, n = 300) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + ' …[' + s.length + ']' : s; };
 
 (async () => {
-  console.log('== NOW', new Date().toISOString());
+  const id = '4741916';
+  const pv = 'https://912acsss8af382.siiir.online/playerv5.php?match=' + id + '&key=298a5fb08863d3e7ec37e2ded1df0ee3';
+  const p = await grab(pv, { 'User-Agent': UA, Referer: 'https://n2.sirtv.info/' });
+  console.log('PV status', p.status, 'len', p.text.length);
+  const inl = [...p.text.matchAll(/<script(?![^>]*\bsrc\b)[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]);
+  inl.forEach((s, i) => {
+    console.log('--- INLINE ' + i + ' len ' + s.length + ' ---');
+    console.log(s);
+  });
+  console.log('--- END INLINE ---');
 
-  // 1) schedule hosts
-  for (const host of ['https://fabor-tv.vip', 'https://sirtv.vip', 'https://fabor.tv', 'https://fabor-tv.to']) {
-    const u = host + '/wp-json/albasportapi/v1/matches?date=20270101';
-    const r = await grab(u, { 'User-Agent': UA });
-    let count = 'n/a', ids = '';
-    try { const j = JSON.parse(r.text); count = j.count; ids = (j.matches || []).map(m => m.match_id + ':' + m.event_status + ':' + m.event_time).join(' '); } catch (e) {}
-    console.log('SCHED', host, 'status', r.status, 'len', r.text.length, 'count', count, ids, r.err || '', r.loc ? ('loc ' + r.loc) : '');
+  // player js checks
+  const pj = await grab('https://912acsss8af382.siiir.online/337ea903f50ac981414dfdddg0dssfsfsss459sc142984finalv3v279.js', { 'User-Agent': UA });
+  const pjt = pj.text;
+  console.log('PJS', pj.status, pjt.length,
+    'refInPjs', /document\.referrer|ancestorOrigins/.test(pjt),
+    'embedGuard', /window\.top|self!==top|top!==self|parent!==self/.test(pjt),
+    'bc', /brightcove|bcove|gccdn|akamai|live\.fastly|jwp|jwplayer/i.test(pjt),
+    'kt', /\/kt\b/.test(pjt));
+  // print any lines containing referrer/ancestor/top
+  for (const kw of ['document.referrer', 'ancestorOrigins', 'window.top', 'top.location']) {
+    let idx = pjt.indexOf(kw);
+    if (idx >= 0) console.log('PJS kw', kw, 'at', idx, cut(pjt.slice(Math.max(0, idx - 120), idx + 160), 300));
   }
 
-  let targets = [];
-  try {
-    const r = await grab('https://fabor-tv.vip/wp-json/albasportapi/v1/matches?date=20270101', { 'User-Agent': UA });
-    const j = JSON.parse(r.text);
-    targets = (j.matches || []).map(m => ({ id: String(m.match_id), status: m.event_status, time: m.event_time }));
-  } catch (e) { console.log('sched parse fail', e); }
-  console.log('TARGETS', JSON.stringify(targets));
-  // pick live one, else last
-  const live = targets.find(t => t.status === 'live') || targets[targets.length - 1];
-  const ids = [live.id];
-  for (const t of targets) if (t.id !== live.id && ids.length < 2) ids.push(t.id);
+  // tabs decoded
+  const mm = p.text.match(/var\s+_0x\s*=\s*["']([^"']+)["']/);
+  const kk = p.text.match(/var\s+k\s*=\s*["']([^"']+)["']/);
+  let cfg = null;
+  if (mm && kk) {
+    const raw = Buffer.from(mm[1], 'base64').toString('latin1');
+    let dec = ''; for (let i = 0; i < raw.length; i++) dec += String.fromCharCode(raw.charCodeAt(i) ^ kk[1].charCodeAt(i % kk[1].length));
+    try { cfg = JSON.parse(dec); console.log('CFG', JSON.stringify(cfg)); } catch (e) { console.log('CFG parse fail', dec.slice(0, 400)); }
+  }
 
-  for (const id of ids) {
-    console.log('\n===== MATCH', id);
-    for (const red of ['https://fabor.kora-live.app/?m=' + id + '&p=87350', 'https://korat.kora-live.app/?m=' + id + '&p=87350']) {
-      const r = await grab(red, { 'User-Agent': UA });
-      console.log('REDIRECT', red, '->', r.status, 'len', r.text.length, r.err || '', r.loc ? ('loc ' + r.loc) : '');
-      const lines = (r.text || '').split(/\n/).filter(l => /PLAYER_HOST|APP_PLAYER|playerv|kora-live|__player|location/i.test(l));
-      for (const l of lines.slice(0, 12)) console.log('  R|', cut(l.trim(), 300));
-      const ph = (r.text || '').match(/PLAYER_HOST\s*=\s*['"]([^'"]+)['"]/);
-      const ap = (r.text || '').match(/APP_PLAYER\s*=\s*['"]([^'"]*)['"]/);
-      const host = ph ? ph[1] : 'n2.sirtv.info';
-      const appPlayer = ap ? ap[1].replace(/&amp;/g, '&') : '';
-      console.log('  parsed host=', host, ' appPlayer=', cut(appPlayer, 200));
-      if (red.indexOf('fabor.kora-live.app') === -1) continue;
+  // /kt variants
+  const dom = 'https://65ddcb63cafd3.livekooravip.com';
+  for (const [label, hdr] of [
+    ['none', {}],
+    ['origin-null', { Origin: 'null' }],
+    ['origin-siiir', { Origin: 'https://912acsss8af382.siiir.online' }],
+    ['ref-wrap', { Referer: 'https://n2.sirtv.info/' }],
+    ['ref-fabor', { Referer: 'https://fabor.kora-live.app/' }],
+    ['ua-tizen', { 'User-Agent': UA }]
+  ]) {
+    const r = await grab(dom + '/kt', Object.assign({ 'User-Agent': UA }, hdr));
+    console.log('KT dom', label, '->', r.status, cut(r.text, 240), r.err || '');
+  }
 
-      const wrap = 'https://' + host + '/hard/2908c7d4425d87350.html?match=' + id;
-      const w = await grab(wrap, { 'User-Agent': UA, Referer: 'https://fabor.kora-live.app/' });
-      console.log('WRAPPER', wrap, '->', w.status, 'len', w.text.length, w.err || '');
-      for (const l of (w.text || '').split(/\n/).filter(l => /__playerSrc|playerv|key=|match=/.test(l)).slice(0, 10)) console.log('  W|', cut(l.trim(), 300));
-
-      let pv = '';
-      const m = (w.text || '').match(/__playerSrc\s*=\s*'([^']+)'\s*\+\s*encodeURIComponent\(m\)\s*\+\s*'([^']*)'/);
-      if (m) pv = m[1] + encodeURIComponent(id) + m[2].replace(/&amp;/g, '&');
-      if (!pv) { const f = (w.text || '').match(/https?:\/\/[^'"\s<>]+playerv5\.php[^'"\s<>]*/); if (f) pv = f[0]; }
-      console.log('  playerSrc=', cut(pv, 300));
-
-      const pvVariants = [];
-      if (pv) pvVariants.push(pv);
-      if (appPlayer) pvVariants.push(appPlayer.replace(/\{m\}/g, id));
-      pvVariants.push('https://912acsss8af382.siiir.online/playervv5.php?match=' + id + '&key=298a5fb08863d3e7ec37e2ded1df0ee3&app=1');
-
-      for (const u of pvVariants) {
-        const p = await grab(u, { 'User-Agent': UA, Referer: wrap });
-        console.log('PLAYERPAGE', u, '->', p.status, 'len', p.text.length, 'xfo=' + (p.h['x-frame-options'] || ''), 'csp=' + cut(p.h['content-security-policy'] || '', 80), p.err || '');
-        console.log('  endedStub=', /match has ended|match ended/i.test(p.text), ' has_0x=', /var\s+_0x\s*=/.test(p.text), ' hasK=', /var\s+k\s*=/.test(p.text), ' has-tabsConfig=', /tabsConfig|activeDomains/.test(p.text));
-        console.log('  title=', cut((p.text.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '', 120));
-        const scripts = [...p.text.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>\s*<\/script>/gi)].map(x => x[1]);
-        console.log('  scripts=', JSON.stringify(scripts.map(s => cut(s, 140))));
-        if (p.text.length < 4000) console.log('  BODY:', cut(p.text.replace(/\s+/g, ' '), 1200));
-        // inline script summary
-        const inline = [...p.text.matchAll(/<script(?![^>]*\bsrc\b)[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).join('\n');
-        console.log('  inlineLen=', inline.length, ' inlineHas_0x=', inline.indexOf('_0x') >= 0, ' snippet=', cut(inline.replace(/\s+/g, ' '), 400));
-        // decode _0x if present
-        if (inline.indexOf('_0x') >= 0 || /var\s+_0x\s*=/.test(p.text)) {
-          const mm = p.text.match(/var\s+_0x\s*=\s*["']([^"']+)["']/);
-          const kk = p.text.match(/var\s+k\s*=\s*["']([^"']+)["']/);
-          if (mm && kk) {
-            try {
-              const raw = Buffer.from(mm[1], 'base64').toString('latin1');
-              let dec = ''; for (let i = 0; i < raw.length; i++) dec += String.fromCharCode(raw.charCodeAt(i) ^ kk[1].charCodeAt(i % kk[1].length));
-              console.log('  TABS_DECODED:', cut(dec, 1500));
-            } catch (e) { console.log('  decode fail', e.message); }
+  // signed playlist from first tab
+  if (cfg && cfg.tabs && cfg.tabs.length) {
+    const tab = cfg.tabs[0];
+    let path = String(tab.path).replace(/^\//, '');
+    if (!path.startsWith('kooora/')) path = 'kooora/' + path;
+    let r0 = path.slice(7);
+    const mapR = [[/^tw\//, '_hlv'], [/^am\//, '_hlv'], [/^tvv\//, '_tvv'], [/^ttd\//, '_ttd'], [/^mx\//, '_mux'], [/^nmx\//, '_nmx'], [/^adx\//, '_adx'], [/^bg\//, '_bg'], [/^kc\//, '_kc'], [/^sc\//, '_sc'], [/^loco\//, '_loco'], [/^lc\//, '_loco']];
+    let mpath = path;
+    for (const [re, suf] of mapR) { if (re.test(r0)) { mpath = 'kooora/' + r0.replace(re, '') + suf; break; } }
+    console.log('TAB0', JSON.stringify(tab), '-> path', mpath);
+    for (const d of (cfg.activeDomains || [dom])) {
+      const dd = String(d).replace(/\/+$/, '');
+      const kt = await grab(dd + '/kt', { 'User-Agent': UA });
+      let j = null; try { j = JSON.parse(kt.text); } catch (e) {}
+      console.log('KT', dd, kt.status, j ? ('sid ' + String(j.sid).slice(0, 8) + ' key ' + String(j.key).slice(0, 8)) : cut(kt.text, 120));
+      if (j && j.sid && j.key) {
+        const ts = Math.floor(Date.now() / 1000);
+        const nonce = 'Ab12' + (ts % 100000).toString(36);
+        const token = md5(mpath + j.sid + j.key);
+        for (const [label, hdr] of [
+          ['none', {}],
+          ['origin-null', { Origin: 'null' }],
+          ['ref-wrap', { Referer: 'https://n2.sirtv.info/' }],
+          ['ref-siiir', { Referer: 'https://912acsss8af382.siiir.online/' }]
+        ]) {
+          const u = dd + '/' + mpath + '?ts=' + ts + '&nonce=' + nonce + '&token=' + token + '&sid=' + j.sid;
+          const pl = await grab(u, Object.assign({ 'User-Agent': UA }, hdr));
+          console.log('PLAYLIST', dd, label, '->', pl.status, 'ct', pl.h['content-type'] || '', 'len', pl.text.length, 'EXTM3U', pl.text.includes('#EXTM3U'), cut(pl.text.replace(/\s+/g, ' | '), 220));
+          if (pl.status === 200 && pl.text.includes('#EXTM3U')) {
+            const lines = pl.text.split(/\r?\n/).filter(Boolean);
+            const v = lines.find(l => l.indexOf('#') !== 0);
+            console.log('  first variant', cut(v, 200));
+            if (v) {
+              const vu = v.startsWith('http') ? v : (dd + (v.startsWith('/') ? '' : '/') + v);
+              const vr = await grab(vu, Object.assign({ 'User-Agent': UA }, hdr));
+              console.log('  VARIANT', label, vr.status, vr.text.length, 'EXTM3U', vr.text.includes('#EXTM3U'), cut(vr.text.replace(/\s+/g, ' | '), 200));
+            }
+            break;
           }
         }
-        // fetch scripts on same host
-        for (const s of scripts.slice(0, 8)) {
-          let abs = s;
-          if (s.startsWith('//')) abs = 'https:' + s;
-          else if (s.startsWith('/')) abs = new URL(u).origin + s;
-          else if (!/^https?:/i.test(s)) abs = new URL(s, u).href;
-          const sameHost = new URL(abs).host === new URL(u).host;
-          const sr = await grab(abs, { 'User-Agent': UA, Referer: u });
-          const opts = (sr.text.match(/\?\./g) || []).length;
-          let optAt = [];
-          let idx = -1; while ((idx = sr.text.indexOf('?.', idx + 1)) !== -1 && optAt.length < 5) optAt.push(cut(sr.text.slice(Math.max(0, idx - 40), idx + 40).replace(/\s+/g, ' '), 100));
-          console.log('  SCRIPT', cut(abs, 160), 'sameHost', sameHost, '->', sr.status, 'len', sr.text.length, 'optionalChainCount', opts, sr.err || '');
-          for (const o of optAt) console.log('     OC|', o);
-        }
-        // /kt test on domains in decoded config
       }
     }
   }
 
-  // /kt with referer on siiir player host
-  for (const dom of ['https://912acsss8af382.siiir.online']) {
-    for (const ref of ['https://fabor.kora-live.app/', 'https://912acsss8af382.siiir.online/', '']) {
-      const r = await grab(dom + '/kt', { 'User-Agent': UA, Referer: ref, Origin: 'https://912acsss8af382.siiir.online' });
-      console.log('KT', dom, 'ref=', ref || '(none)', '->', r.status, cut(r.text, 200), r.err || '');
+  // pool urls
+  if (cfg) {
+    const pools = [];
+    const rp = cfg.random_pools || {};
+    for (const k in rp) for (const u of rp[k]) pools.push([k, u]);
+    const cp = cfg.cfPools || {};
+    for (const k in cp) for (const u of cp[k]) pools.push([k, u]);
+    for (const [k, u] of pools) {
+      const r = await grab(u, { 'User-Agent': UA, Origin: 'null' });
+      console.log('POOL', k, cut(u, 90), '->', r.status, 'ct', r.h['content-type'] || '', 'len', r.text.length, cut(r.text.replace(/\s+/g, ' | '), 160));
     }
+    for (const u of (cfg.random_links || [])) console.log('RLINK', cut(u, 160));
   }
+
+  // try playerv5 page loaded as iframe-like: with Sec-Fetch-Dest iframe
+  const p2 = await grab(pv, { 'User-Agent': UA, 'Sec-Fetch-Dest': 'iframe', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Site': 'cross-site' });
+  console.log('PV-as-iframe', p2.status, p2.text.length, 'guard', /ancestorOrigins|document\.referrer/.test(p2.text));
+  console.log('PV headers', JSON.stringify(p2.h));
 })();
